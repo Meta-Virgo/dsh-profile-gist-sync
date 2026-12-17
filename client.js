@@ -42,12 +42,26 @@ window.__ModuleLoader__.load({
         cloudDiffers: '云端备份有更新的内容：',
         cloudDiffersFiles: '个文件与本机不同',
         cloudDiffersHint: '点下面「从云端同步」把它们取回来。',
+        cloudLocalAhead: '本机有改动尚未上传：',
+        cloudRemoteAhead: '云端有更新可以同步到本机：',
+        cloudDiverged: '本机和云端都有改动：',
+        cloudUnbased: '云端与本机不同，还没有共同基线：',
+        cloudChangedUnit: '个文件有改动',
+        cloudConflictsPrefix: '其中冲突 ',
+        cloudConflictsUnit: '个文件',
+        cloudLocalHint: '点下面「上传到云端」把本机改动备份上去。',
+        cloudRemoteHint: '点下面「从云端同步」取回这些改动；本机独有的文件会保留。',
+        cloudDivergedHint: '上传会覆盖云端改动，同步只写入云端新增或改动的文件；两边同时改了同一文件时需要确认。可先另存一份本地备份。',
+        cloudUnbasedHint: '先上传本机或从云端同步；因为还没有共同基线，覆盖前会要求再确认一次。',
+        cloudDeletionHint: '云端删除了一些之前同步的文件；本插件不会自动删除本机文件，它们会继续显示为待处理。可以手动删除本机文件，或上传本机版本恢复云端。',
         cloudUnreachable: '暂时读不到云端备份',
         notChecked: '还没检查云端。',
         checking: '正在检查云端…',
         uploadTitle: '② 上传（把本机配置备份到云端）',
         uploadHint: '会覆盖云端上一次的备份，只备份配置，不含插件本体和凭据。',
         uploadAction: '上传到云端',
+        uploadConflictConfirm: '仍然上传（覆盖云端改动）',
+        uploadConfirmHint: '云端在本机上次同步之后有改动。继续会覆盖那些改动。',
         exportAction: '另存为本地文件',
         uploaded: '✓ 已上传',
         droppedTitle: '没上传的本机依赖',
@@ -59,6 +73,9 @@ window.__ModuleLoader__.load({
         syncTitle: '③ 同步（把云端配置取回本机）',
         syncHint: '云端的配置写入本机；本机独有的文件保留，插件清单取并集。',
         syncAction: '从云端同步',
+        syncTrustConfirm: '确认同步（允许写入可执行/动态配置）',
+        syncConflictConfirm: '仍然从云端同步（覆盖本机冲突）',
+        syncConfirmHint: '这会按上面的提示覆盖或写入配置；确认来源和内容可信后再继续。',
         synced: '✓ 已同步',
         syncedSkipped: '，跳过',
         syncedSkippedUnit: '项（凭据库等不写入）',
@@ -78,11 +95,15 @@ window.__ModuleLoader__.load({
         tokenCheck: '检测令牌',
         tokenHint: '令牌只用于这一次请求，不会被保存。',
         tokenOk: '✓ 令牌可用：',
+        tokenScopesMissing: '注意：令牌没有报告 gist 权限 · ',
         includeMachine: '备份时带上本机用量统计（data/usage.json）',
         pickFile: '从备份文件恢复…',
         pendingTitle: '待恢复的备份文件',
         pendingPlan: '将写入',
         importConfirm: '确认恢复',
+        importConfirmRisky: '确认恢复（含可执行/动态配置）',
+        riskyTitle: '可执行 / 动态配置',
+        riskyHint: '这些文件恢复后会影响插件运行。确认来源可信后再继续。',
         cancel: '取消',
         imported: '✓ 已恢复',
         showFiles: '显示文件清单',
@@ -103,6 +124,7 @@ window.__ModuleLoader__.load({
         'code.too-large': '文件过大',
         'code.tool-state': '临时状态',
         'code.local-dependency': '本机路径依赖',
+        'code.secret': '疑似凭据',
         'err.auth': [
           'GitHub 进不去：这个令牌不行。',
           '可能是令牌无效或过期，可能少了 gist 权限，也可能它属于另一个 GitHub 账号',
@@ -128,6 +150,12 @@ window.__ModuleLoader__.load({
         'err.unsafe-path': '备份里有不安全的路径，已拒绝恢复。',
         'err.nothing-to-undo': '没有可以撤销的同步。',
         'err.invalidJson': '这不是合法的 JSON 文件。',
+        'err.secret': '检测到疑似凭据，已阻止备份。',
+        'err.conflict': '本机和云端都有改动，需要确认。',
+        'err.trust-required': '备份包含可执行或动态配置，需要明确确认。',
+        'err.rollback': '恢复失败，自动回滚没有完全成功；撤销快照已保留。',
+        'err.undo-partial': '撤销没有完全成功；快照已保留，可以重试。',
+        'err.undo-conflict': '有文件在恢复之后又被改动了；撤销已停止以免覆盖你的新改动，快照已保留。',
         'err.other': '操作失败。',
         'source.request': '本次填写',
         'source.env': '环境变量',
@@ -151,6 +179,9 @@ window.__ModuleLoader__.load({
         pluginsDone: '✓ 装完了',
         'note.local-path': '本机路径，这台机器装不了',
         'note.workspace-protocol': 'workspace: 声明，这台机器装不了',
+        'note.missing-spec': '没有版本/来源，不自动安装',
+        'note.invalid-name': '包名不合法，不自动安装',
+        'note.invalid-spec': '版本写法不合法，不自动安装',
         newMachineTitle: '第一次在另一台电脑上用',
         newMachineStep1: '在这台电脑装好这个插件，然后重启 DSH。',
         newMachineStep2: '用同一个 GitHub 账号给令牌：secret Gist 只有它的主人能通过 API 读到，换个账号只会得到「找不到」。',
@@ -178,12 +209,26 @@ window.__ModuleLoader__.load({
         cloudDiffers: 'The cloud copy is ahead:',
         cloudDiffersFiles: 'files differ from this machine',
         cloudDiffersHint: 'Use “Sync from cloud” below to bring them back.',
+        cloudLocalAhead: 'This machine has changes not uploaded yet:',
+        cloudRemoteAhead: 'The cloud has changes ready to sync here:',
+        cloudDiverged: 'Both this machine and the cloud have changes:',
+        cloudUnbased: 'The cloud differs and there is no shared baseline yet:',
+        cloudChangedUnit: 'files changed',
+        cloudConflictsPrefix: 'including ',
+        cloudConflictsUnit: 'conflicting files',
+        cloudLocalHint: 'Use “Upload to cloud” below to back up this machine’s changes.',
+        cloudRemoteHint: 'Use “Sync from cloud” below to bring those changes here; files only this machine has stay.',
+        cloudDivergedHint: 'Upload overwrites cloud changes; sync writes only cloud additions/changes. A file changed on both sides needs confirmation. You can save a local backup first.',
+        cloudUnbasedHint: 'Upload or sync first; because there is no shared baseline, any overwrite asks for one more confirmation.',
+        cloudDeletionHint: 'The cloud removed files that were previously synced. This plugin never deletes local files automatically, so they remain pending. Delete them locally yourself, or upload this machine’s version to restore them in the cloud.',
         cloudUnreachable: 'The cloud copy could not be read',
         notChecked: 'The cloud has not been checked yet.',
         checking: 'Checking the cloud…',
         uploadTitle: '② Upload (back this machine up to the cloud)',
         uploadHint: 'Overwrites the previous cloud backup. Configuration only — no plugins, no credentials.',
         uploadAction: 'Upload to cloud',
+        uploadConflictConfirm: 'Upload anyway (overwrite cloud changes)',
+        uploadConfirmHint: 'The cloud changed since this machine’s last sync. Continuing overwrites those changes.',
         exportAction: 'Save as a local file',
         uploaded: '✓ Uploaded',
         droppedTitle: 'machine-local dependencies left out',
@@ -195,6 +240,9 @@ window.__ModuleLoader__.load({
         syncTitle: '③ Sync (bring the cloud copy back here)',
         syncHint: 'Writes the cloud configuration here. Files only this machine has stay, and the plugin list is unioned.',
         syncAction: 'Sync from cloud',
+        syncTrustConfirm: 'Confirm sync (allow executable/dynamic configuration)',
+        syncConflictConfirm: 'Sync from cloud anyway (overwrite local conflicts)',
+        syncConfirmHint: 'This overwrites or writes configuration as described above. Continue only after checking the source and content.',
         synced: '✓ Synced',
         syncedSkipped: ', skipped',
         syncedSkippedUnit: 'entries (a credential store is never written)',
@@ -214,11 +262,15 @@ window.__ModuleLoader__.load({
         tokenCheck: 'Check token',
         tokenHint: 'The token is used for this request only and is never stored.',
         tokenOk: '✓ Token works: ',
+        tokenScopesMissing: 'Note: the token did not report the gist scope · ',
         includeMachine: "Include this machine's usage counters (data/usage.json)",
         pickFile: 'Restore from a backup file…',
         pendingTitle: 'Backup file ready to restore',
         pendingPlan: 'Will write',
         importConfirm: 'Restore now',
+        importConfirmRisky: 'Restore anyway (includes executable/dynamic configuration)',
+        riskyTitle: 'Executable / dynamic configuration',
+        riskyHint: 'These files affect how plugins run after restore. Continue only if you trust their source.',
         cancel: 'Cancel',
         imported: '✓ Restored',
         showFiles: 'Show file list',
@@ -239,6 +291,7 @@ window.__ModuleLoader__.load({
         'code.too-large': 'too large',
         'code.tool-state': 'tool state',
         'code.local-dependency': 'machine-local dependency',
+        'code.secret': 'possible credential',
         'err.auth': [
           'GitHub refused the token this machine offered.',
           'It may be invalid or expired, it may lack the gist scope, or it may belong to another',
@@ -264,6 +317,12 @@ window.__ModuleLoader__.load({
         'err.unsafe-path': 'The backup contains an unsafe path, so the restore was refused.',
         'err.nothing-to-undo': 'There is no sync to undo.',
         'err.invalidJson': 'That file is not valid JSON.',
+        'err.secret': 'Possible credential material was detected; backup was blocked.',
+        'err.conflict': 'This machine and the cloud both have changes; confirmation is required.',
+        'err.trust-required': 'The backup contains executable or dynamic configuration; explicit confirmation is required.',
+        'err.rollback': 'Restore failed and automatic rollback was incomplete; the undo snapshot was kept.',
+        'err.undo-partial': 'Undo did not finish completely; the snapshot was kept so you can retry.',
+        'err.undo-conflict': 'A file changed again after the restore. Undo stopped to protect your newer edit; the snapshot was kept.',
         'err.other': 'The operation failed.',
         'source.request': 'entered here',
         'source.env': 'environment variable',
@@ -287,6 +346,9 @@ window.__ModuleLoader__.load({
         pluginsDone: '✓ Finished',
         'note.local-path': 'a local path — this machine cannot install it',
         'note.workspace-protocol': 'a workspace: declaration — this machine cannot install it',
+        'note.missing-spec': 'no version or source — not installed automatically',
+        'note.invalid-name': 'invalid package name — not installed automatically',
+        'note.invalid-spec': 'invalid version spec — not installed automatically',
         newMachineTitle: 'Using this on another computer the first time',
         newMachineStep1: 'Install this plugin there, then restart DSH.',
         newMachineStep2: 'Give it a token for the same GitHub account: a secret Gist is readable through the API only by its owner, so another account just gets "not found".',
@@ -411,6 +473,10 @@ window.__ModuleLoader__.load({
       // for a question it has not put to the host.
       const [plugins, setPlugins] = React.useState(null)
       const [pluginReport, setPluginReport] = React.useState(null)
+      const [uploadConfirm, setUploadConfirm] = React.useState(false)
+      const [syncDecision, setSyncDecision] = React.useState(null)
+      const [syncApproved, setSyncApproved] = React.useState({ confirm: false, trustExecutable: false })
+      const cloudRequest = React.useRef(0)
 
       const errorText = React.useCallback((error) => {
         const code = typeof error?.code === 'string' ? error.code : 'other'
@@ -442,27 +508,33 @@ window.__ModuleLoader__.load({
         return payload
       }, [])
 
-      /** Read the cloud copy and say, in one line, whether it differs. */
+      /** Read the cloud copy and compare it with local + the shared baseline. */
       const checkCloud = React.useCallback(async () => {
+        const requestId = cloudRequest.current + 1
+        cloudRequest.current = requestId
         setCloud({ state: 'checking' })
         try {
-          const payload = await api('/gist/read', { method: 'POST', body: {} })
-          const counts = payload.preview.counts
-          const different = counts.add + counts.overwrite + counts.merge
+          const payload = await api('/gist/read', {
+            method: 'POST',
+            body: token.trim() === '' ? {} : { token: token.trim() },
+          })
+          if (requestId !== cloudRequest.current) return
+          const comparison = payload.comparison ?? null
           setCloud({
-            state: different === 0 ? 'same' : 'differs',
-            different,
+            state: comparison?.state ?? 'unknown',
+            comparison,
             files: payload.backup.files.length,
             updatedAt: payload.ref.updatedAt ?? null,
             url: payload.ref.htmlUrl ?? null,
           })
         } catch (error) {
+          if (requestId !== cloudRequest.current) return
           setCloud({
             state: error?.code === 'no-cloud' ? 'none' : 'error',
             text: errorText(error),
           })
         }
-      }, [errorText])
+      }, [errorText, token])
 
       /** Which declared plugins this machine does not have yet. */
       const checkPlugins = React.useCallback(async () => {
@@ -508,8 +580,23 @@ window.__ModuleLoader__.load({
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [])
 
-      const upload = () => run('upload', async () => {
-        const payload = await api('/gist/upload', { method: 'POST', body: { includeMachine } })
+      const upload = (force = false) => run('upload', async () => {
+        const body = { includeMachine }
+        if (token.trim() !== '') body.token = token.trim()
+        if (force) body.confirm = true
+        let payload
+        try {
+          payload = await api('/gist/upload', { method: 'POST', body })
+        } catch (error) {
+          if (error?.code === 'conflict') {
+            setUploadConfirm(true)
+            setNotice({ kind: 'error', text: errorText(error) })
+            return
+          }
+          throw error
+        }
+        setUploadConfirm(false)
+        setSyncDecision(null)
         // A dependency left out of the upload is news the reader can only act on
         // here: on the other machine it just silently will not be there.
         const left = Array.isArray(payload.dropped) && payload.dropped.length > 0
@@ -524,11 +611,30 @@ window.__ModuleLoader__.load({
         await checkCloud()
       })
 
-      const sync = () => run('sync', async () => {
-        const payload = await api('/sync', {
-          method: 'POST',
-          body: token.trim() === '' ? {} : { token: token.trim() },
-        })
+      const sync = (flags = {}) => run('sync', async () => {
+        const body = {}
+        if (token.trim() !== '') body.token = token.trim()
+        if (flags.confirm === true) body.confirm = true
+        if (flags.trustExecutable === true) body.trustExecutable = true
+        let payload
+        try {
+          payload = await api('/sync', { method: 'POST', body })
+        } catch (error) {
+          if (error?.code === 'conflict') {
+            setSyncDecision('conflict')
+            setNotice({ kind: 'error', text: errorText(error) })
+            return
+          }
+          if (error?.code === 'trust-required') {
+            setSyncDecision('trust')
+            setNotice({ kind: 'error', text: errorText(error) })
+            return
+          }
+          throw error
+        }
+        setSyncDecision(null)
+        setSyncApproved({ confirm: false, trustExecutable: false })
+        setUploadConfirm(false)
         const counts = payload.report.counts
         const skip = payload.report.dropped.length === 0
           ? ''
@@ -546,8 +652,17 @@ window.__ModuleLoader__.load({
         await checkCloud()
       })
 
+      /** Continue a sync after the reader accepted the displayed warning. */
+      const confirmSync = () => {
+        const next = { ...syncApproved }
+        if (syncDecision === 'conflict') next.confirm = true
+        if (syncDecision === 'trust') next.trustExecutable = true
+        setSyncApproved(next)
+        sync(next)
+      }
+
       const installPlugins = () => run('plugins', async () => {
-        const payload = await api('/plugins/install', { method: 'POST', body: {} })
+        const payload = await api('/plugins/install', { method: 'POST', body: { confirm: true } })
         setPlugins(payload)
         setPluginReport(payload)
       })
@@ -555,16 +670,23 @@ window.__ModuleLoader__.load({
       const undo = () => run('undo', async () => {
         const payload = await api('/undo', { method: 'POST', body: {} })
         setNotice({ kind: 'ok', text: `${t('undone')} ${payload.report.reverted} ${t('filesUnit')}` })
+        setUploadConfirm(false)
+        setSyncDecision(null)
+        setSyncApproved({ confirm: false, trustExecutable: false })
         await refresh()
+        await checkPlugins()
         await checkCloud()
       })
 
       const saveSettings = () => run('save', async () => {
         const payload = await api('/settings', {
           method: 'POST',
-          body: { gistId: gistId.trim(), token: undefined, includeMachine },
+          body: { gistId: gistId.trim(), includeMachine },
         })
         setNotice({ kind: 'ok', text: t('saved') })
+        setUploadConfirm(false)
+        setSyncDecision(null)
+        setSyncApproved({ confirm: false, trustExecutable: false })
         await refresh()
         if (payload.cloud.gistId === null) setCloud({ state: 'none' })
         else await checkCloud()
@@ -576,13 +698,18 @@ window.__ModuleLoader__.load({
           body: token.trim() === '' ? {} : { token: token.trim() },
         })
         const login = typeof payload.login === 'string' ? ` · ${payload.login}` : ''
-        setNotice({ kind: 'ok', text: `${t('tokenOk')}${t(`source.${payload.source}`)}${login}` })
+        const scopes = Array.isArray(payload.scopes)
+          ? (payload.scopes.includes('gist') ? ' · gist ✓' : ` · ${t('tokenScopesMissing')}${payload.scopes.join(', ') || '—'}`)
+          : ''
+        setNotice({ kind: 'ok', text: `${t('tokenOk')}${t(`source.${payload.source}`)}${login}${scopes}` })
       })
 
       /** Remember the usage-counter choice as soon as it is toggled. */
       const toggleMachine = (value) => {
         setIncludeMachine(value)
-        void api('/settings', { method: 'POST', body: { includeMachine: value } }).catch(() => {})
+        void api('/settings', { method: 'POST', body: { includeMachine: value } })
+          .then(() => checkCloud())
+          .catch(() => {})
       }
 
       /** Restore from a file the reader picks; the Host previews it first. */
@@ -613,7 +740,11 @@ window.__ModuleLoader__.load({
       const applyPending = () => run('restore', async () => {
         const payload = await api('/restore', {
           method: 'POST',
-          body: { backup: pending.backup, confirm: true },
+          body: {
+            backup: pending.backup,
+            confirm: true,
+            trustExecutable: pending.preview.requiresTrust === true,
+          },
         })
         setPending(null)
         setNotice({
@@ -621,8 +752,12 @@ window.__ModuleLoader__.load({
           text: `${t('imported')} ${payload.report.restored} ${t('filesUnit')}\n${t('restartHint')}`,
         })
         setPluginReport(null)
+        setUploadConfirm(false)
+        setSyncDecision(null)
+        setSyncApproved({ confirm: false, trustExecutable: false })
         await refresh()
         await checkPlugins()
+        await checkCloud()
       })
 
       if (status === null) {
@@ -649,7 +784,7 @@ window.__ModuleLoader__.load({
       const cloudUrl = cloud.url ?? (staleHost || settings.gistId === null ? null : `https://gist.github.com/${settings.gistId}`)
       const verdict = staleHost
         ? { kind: 'warn', text: t('needRestart'), hint: null }
-        : cloudVerdict(cloud, settings.gistId !== null, t)
+        : cloudVerdict(cloud, settings.gistId !== null, settings.hasBase === true, t)
       const disabled = busy !== null || staleHost
 
       const stamp = (record) => record === null || record === undefined
@@ -676,9 +811,25 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dcsx-cardtitle' }, t('uploadTitle')),
         h('div', { className: 'dcsx-hint' }, t('uploadHint')),
         h('div', { className: 'dcsx-actions' },
-          h('button', { className: 'dcsx-btn dcsx-btn-primary', onClick: upload, disabled }, busy === 'upload' ? t('busy') : t('uploadAction')),
+          h('button', {
+            className: 'dcsx-btn dcsx-btn-primary',
+            onClick: () => { setUploadConfirm(false); upload(false) },
+            disabled,
+          }, busy === 'upload' ? t('busy') : t('uploadAction')),
           h('a', { className: 'dcsx-btn', href: exportHref }, t('exportAction')),
         ),
+        uploadConfirm
+          ? h('div', { className: 'dcsx-notice dcsx-notice-error' },
+              t('uploadConfirmHint'),
+              h('div', { className: 'dcsx-actions' },
+                h('button', {
+                  className: 'dcsx-btn',
+                  onClick: () => upload(true),
+                  disabled,
+                }, busy === 'upload' ? t('busy') : t('uploadConflictConfirm')),
+              ),
+            )
+          : null,
       )
 
       /**
@@ -750,7 +901,15 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dcsx-cardtitle' }, t('syncTitle')),
         h('div', { className: 'dcsx-hint' }, t('syncHint')),
         h('div', { className: 'dcsx-actions' },
-          h('button', { className: 'dcsx-btn dcsx-btn-primary', onClick: sync, disabled }, busy === 'sync' ? t('busy') : t('syncAction')),
+          h('button', {
+            className: 'dcsx-btn dcsx-btn-primary',
+            onClick: () => {
+              setSyncDecision(null)
+              setSyncApproved({ confirm: false, trustExecutable: false })
+              sync({})
+            },
+            disabled,
+          }, busy === 'sync' ? t('busy') : t('syncAction')),
           status.undo === null
             ? null
             : h('button', { className: 'dcsx-btn', onClick: undo, disabled }, t('undoAction')),
@@ -758,6 +917,18 @@ window.__ModuleLoader__.load({
         status.undo === null
           ? null
           : h('div', { className: 'dcsx-hint' }, `${t('undoAvailable')}${formatTime(status.undo.createdAt)} · ${status.undo.files} ${t('filesLabel')}`),
+        syncDecision === null
+          ? null
+          : h('div', { className: 'dcsx-notice dcsx-notice-error' },
+              t('syncConfirmHint'),
+              h('div', { className: 'dcsx-actions' },
+                h('button', {
+                  className: 'dcsx-btn',
+                  onClick: confirmSync,
+                  disabled,
+                }, busy === 'sync' ? t('busy') : syncDecision === 'conflict' ? t('syncConflictConfirm') : t('syncTrustConfirm')),
+              ),
+            ),
         pluginsBlock,
       )
 
@@ -767,8 +938,14 @@ window.__ModuleLoader__.load({
         pending.preview.dropped.length === 0
           ? null
           : h('div', { className: 'dcsx-hint' }, `${t('excludedLabel')}：${pending.preview.dropped.map(entry => `${entry.path} (${t(`code.${entry.code}`)})`).join(', ')}`),
+        pending.preview.risks?.length > 0
+          ? h('div', { className: 'dcsx-notice dcsx-notice-error' },
+              `${t('riskyTitle')}：${pending.preview.risks.map(entry => `${entry.path} (${entry.kinds.join(', ')})`).join('、')}\n${t('riskyHint')}`,
+            )
+          : null,
         h('div', { className: 'dcsx-actions' },
-          h('button', { className: 'dcsx-btn dcsx-btn-primary', onClick: applyPending, disabled }, busy === 'restore' ? t('busy') : t('importConfirm')),
+          h('button', { className: 'dcsx-btn dcsx-btn-primary', onClick: applyPending, disabled },
+            busy === 'restore' ? t('busy') : (pending.preview.requiresTrust === true ? t('importConfirmRisky') : t('importConfirm'))),
           h('button', { className: 'dcsx-btn', onClick: () => setPending(null), disabled }, t('cancel')),
         ),
       )
@@ -849,16 +1026,46 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** One plain sentence about how the cloud copy compares with this machine. */
-    function cloudVerdict(cloud, hasCloud, t) {
+    /** One plain sentence about the three-way state of local, baseline, and cloud. */
+    function cloudVerdict(cloud, hasCloud, hasBaseline, t) {
       if (cloud.state === 'checking') return { kind: 'muted', text: t('checking'), hint: null }
       if (cloud.state === 'none') return { kind: 'warn', text: t('cloudNone'), hint: null }
-      if (cloud.state === 'same') return { kind: 'ok', text: t('cloudSame'), hint: null }
-      if (cloud.state === 'differs') {
+      if (cloud.state === 'in-sync') return { kind: 'ok', text: t('cloudSame'), hint: null }
+      if (cloud.state === 'local-ahead') {
+        const changed = cloud.comparison?.counts?.localChanged ?? 0
         return {
           kind: 'warn',
-          text: `${t('cloudDiffers')} ${cloud.different} ${t('cloudDiffersFiles')}`,
-          hint: t('cloudDiffersHint'),
+          text: `${t('cloudLocalAhead')} ${changed} ${t('cloudChangedUnit')}`,
+          hint: t('cloudLocalHint'),
+        }
+      }
+      if (cloud.state === 'remote-ahead') {
+        const changed = cloud.comparison?.counts?.remoteChanged ?? 0
+        const deletions = cloud.comparison?.remoteDeleted?.length > 0 ? `\n${t('cloudDeletionHint')}` : ''
+        return {
+          kind: 'warn',
+          text: `${t('cloudRemoteAhead')} ${changed} ${t('cloudChangedUnit')}`,
+          hint: `${t('cloudRemoteHint')}${deletions}`,
+        }
+      }
+      if (cloud.state === 'diverged') {
+        const counts = cloud.comparison?.counts ?? {}
+        const localSide = (counts.localChanged ?? 0) + (counts.conflicts ?? 0)
+        const remoteSide = (counts.remoteChanged ?? 0) + (counts.conflicts ?? 0)
+        const deletions = cloud.comparison?.remoteDeleted?.length > 0 ? `\n${t('cloudDeletionHint')}` : ''
+        return {
+          kind: 'warn',
+          text: `${t('cloudDiverged')} ${localSide} / ${remoteSide} ${t('cloudChangedUnit')} · ${t('cloudConflictsPrefix')}${counts.conflicts ?? 0} ${t('cloudConflictsUnit')}`,
+          hint: `${t('cloudDivergedHint')}${deletions}`,
+        }
+      }
+      if (cloud.state === 'unbased') {
+        const counts = cloud.comparison?.counts ?? {}
+        const changed = (counts.different ?? 0) + (counts.localOnly ?? 0) + (counts.remoteOnly ?? 0)
+        return {
+          kind: 'warn',
+          text: `${t('cloudUnbased')} ${changed} ${t('cloudChangedUnit')}`,
+          hint: t('cloudUnbasedHint'),
         }
       }
       if (cloud.state === 'error') {

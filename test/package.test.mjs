@@ -150,7 +150,12 @@ check('and announces the package name it was installed as',
 // ---- nothing about the author travels ----------------------------------
 // The checks themselves use invented ids, so those are excluded by name: a real
 // Gist id or a personal path appearing anywhere in the package is a leak.
-const FIXTURES = new Set(['a1b2c3d4e5f60718293a4b5c6d7e8f90'])
+const FIXTURES = new Set([
+  'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+  'b1b2c3d4e5f60718293a4b5c6d7e8f90',
+  'c1b2c3d4e5f60718293a4b5c6d7e8f90',
+  'd1b2c3d4e5f60718293a4b5c6d7e8f90',
+])
 const text = shipped.map(file => readFileSync(join(installed, file), 'utf8')).join('\n')
 const leaks = (text.match(/[A-Za-z]:\\\\?Users\\\\?[^"'\s]+|gho_[A-Za-z0-9]{20,}|\b[0-9a-f]{32}\b/g) ?? [])
   .filter(value => !FIXTURES.has(value))

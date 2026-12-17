@@ -469,7 +469,10 @@ useProfile(mixedProfile, home)
     inventory.payload.missing.some(entry => entry.name === 'some-plugin'),
     JSON.stringify(inventory.payload.missing.map(entry => entry.name)))
 
-  const install = await call('/api/plugins/install', {})
+  const unconfirmed = await call('/api/plugins/install', {})
+  check('installing without explicit confirmation is refused', unconfirmed.status === 400 && manager.installed.length === 0,
+    `${unconfirmed.status} ${JSON.stringify(unconfirmed.payload)}`)
+  const install = await call('/api/plugins/install', { confirm: true })
   check('POST /api/plugins/install answers', install.status === 200 && Array.isArray(install.payload.results),
     `${install.status} ${JSON.stringify(install.payload).slice(0, 120)}`)
   check('it installed the one it could', install.payload.outcomeCounts.installed === 1, JSON.stringify(install.payload.outcomeCounts))
@@ -478,7 +481,7 @@ useProfile(mixedProfile, home)
   check('the response says what happened to each spec',
     install.payload.results.every(result => typeof result.name === 'string' && typeof result.outcome === 'string'))
 
-  const second = await call('/api/plugins/install', {})
+  const second = await call('/api/plugins/install', { confirm: true })
   check('a second run is safe and adds no duplicate spec',
     second.status === 200 && new Set(manager.installed).size === manager.installed.length,
     `${second.status} ${JSON.stringify(manager.installed)}`)
@@ -493,7 +496,7 @@ useProfile(mixedProfile, home)
   check('a host without a plugin manager answers "cannot check"',
     bareInventory.status === 200 && bareInventory.payload.available === false,
     `${bareInventory.status} ${JSON.stringify(bareInventory.payload)}`)
-  const bareInstall = await callRoute(bare.base, `${BASE_PATH}/api/plugins/install`, {})
+  const bareInstall = await callRoute(bare.base, `${BASE_PATH}/api/plugins/install`, { confirm: true })
   check('and its install route does nothing rather than failing',
     bareInstall.status === 200 && bareInstall.payload.results.length === 0, String(bareInstall.status))
   bare.close()

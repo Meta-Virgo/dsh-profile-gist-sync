@@ -7,7 +7,7 @@
  * assertion worth having, because the stub refuses every host but
  * api.github.com: any request anywhere else fails this check.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createReport, makeProfile, tempDir, useProfile, callRoute, serveHandler, stubGithub, backupDocument, TEST_TOKEN } from './harness.mjs'
 
@@ -58,17 +58,33 @@ const after = await call('/api/status')
 check('status now reports the remembered Gist',
   after.payload.cloud.gistId === NEW_ID && after.payload.cloud.lastUpload?.created === true, JSON.stringify(after.payload.cloud))
 
-// ---- a second upload updates the same Gist -----------------------------
+// ---- a second upload is a no-op when nothing changed --------------------
 const again = await call('/api/gist/upload', {})
-check('a second upload updates instead of creating another',
-  again.status === 200 && again.payload.created === false
+check('a second upload creates no duplicate and does not rewrite an identical cloud copy',
+  again.status === 200 && again.payload.created === false && again.payload.unchanged === true
   && stub.calls.filter(entry => entry.method === 'POST' && entry.path === '/gists').length === 1)
-check('and it targets the remembered id', stub.calls.some(entry => entry.method === 'PATCH' && entry.path === `/gists/${NEW_ID}`))
+check('and it checked the remembered id', stub.calls.some(entry => entry.method === 'GET' && entry.path === `/gists/${NEW_ID}`))
+
+// Changing this machine makes the next upload update that same Gist.
+writeFileSync(join(profile, 'data', 'note.json'), '{"hello":"world","local":true}\n')
+const updated = await call('/api/gist/upload', {})
+check('a changed profile updates the same Gist instead of creating another',
+  updated.status === 200 && updated.payload.created === false && updated.payload.unchanged === false
+  && stub.calls.filter(entry => entry.method === 'PATCH' && entry.path === `/gists/${NEW_ID}`).length === 1)
+
+// Another machine then publishes a newer cloud copy; this machine is still on
+// the baseline from its own upload, so the comparison must say "remote ahead".
+stub.setDocument(backupDocument('other', [
+  { path: 'data/note.json', lines: ['{"hello":"from the cloud"}'] },
+  { path: 'data/fresh.json', lines: ['{"new":true}'] },
+]))
 
 // ---- reading and syncing that cloud copy -------------------------------
 const read = await call('/api/gist/read', {})
 check('the cloud copy reads back', read.status === 200 && read.payload.ref.id === NEW_ID, JSON.stringify(read.payload).slice(0, 160))
 check('and the plan names what a restore would change', read.payload.preview.files.length > 0, JSON.stringify(read.payload.preview.counts))
+check('the three-way comparison sees only the cloud as ahead', read.payload.comparison?.state === 'remote-ahead',
+  JSON.stringify(read.payload.comparison))
 
 const sync = await call('/api/sync', {})
 check('sync applies the cloud copy here', sync.status === 200 && typeof sync.payload.undoDir === 'string', JSON.stringify(sync.payload).slice(0, 160))

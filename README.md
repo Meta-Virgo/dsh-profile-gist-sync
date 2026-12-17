@@ -1,7 +1,9 @@
 # dsh-profile-gist-sync
 
-Back up this DSH profile's configuration to an **unlisted secret GitHub Gist**,
-pull it back on another machine, and see at a glance whether the two agree.
+Back up this DSH profile's configuration to an **unlisted GitHub Gist**, pull
+it back on another machine, and see accurately whether this machine, the shared
+baseline, and the cloud agree. Overwrites of concurrent changes, executable
+configuration, and plugin installs all require explicit confirmation.
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`)
 plugin: a page in **Settings → Plugins → 配置同步 / Config sync**, and a
@@ -23,15 +25,23 @@ package is plain ESM that Node runs as-is.
 
 Three numbered steps, one button each; nothing has to be typed.
 
-1. **状态** — one line saying whether the cloud copy and this machine agree,
-   plus the profile, the file count, and the last upload/sync. It checks the
-   cloud by itself on open; 重新检查 does it again.
+1. **状态** — one line saying whether this machine is in sync, has unpushed
+   changes (`local-ahead`), can pull cloud changes (`remote-ahead`), has changes
+   on both sides (`diverged` with optional conflicts), or has no shared baseline
+   yet (`unbased`). It also shows the profile, file count, and last upload/sync.
+   It checks the cloud by itself on open; 重新检查 does it again.
 2. **上传** — 上传到云端 backs this machine up to the cloud. The Gist this
    profile already uses is updated, and the first upload creates one and
-   remembers it. 另存为本地文件 writes the same backup to a local file instead.
-3. **同步** — 从云端同步 writes the cloud copy here, with 撤销上次同步 offered
-   afterwards. The same card then says which plugins the manifest names and this
-   machine does not have, and offers one button to install them.
+   remembers it. An identical cloud copy is not rewritten. If the cloud changed
+   since the shared baseline, upload stops and offers an explicit overwrite
+   button. 另存为本地文件 writes the same backup to a local file instead.
+3. **同步** — 从云端同步 applies only remote changes when a baseline exists,
+   so unrelated local edits survive. Conflicting local edits, a sync without a
+   baseline, or executable/dynamic files in the incoming copy stop and show a
+   confirmation button before anything is written. 撤销上次同步 is offered
+   afterwards. The same card lists missing plugins and offers one install
+   button (which sends an explicit confirmation). Local bundle-only declarations
+   with no version/source are never installed by bare package name.
 
 Everything fiddly (the Gist id, a token, the machine-state checkbox, restoring
 from a backup file, the file list, the new-machine checklist) sits in a collapsed
@@ -59,22 +69,35 @@ Short version, for anyone deciding whether to install this:
 - The only host ever contacted is `api.github.com`. The checks in `test/` fail if
   the plugin opens any other connection.
 - Upload sends text configuration only — the files listed below. Credential
-  stores, binaries, `node_modules`, the lockfile, and this machine's usage
-  counters are excluded, and the UI names every exclusion instead of hiding it.
+  stores, `.env*`, binaries, `node_modules`, the lockfile, and this machine's
+  usage counters are excluded, and the UI names every exclusion instead of
+  hiding it. High-confidence credential patterns (GitHub/API/npm tokens,
+  private-key blocks, inline env/JSON/YAML credential assignments with
+  secret-like keys) block export/upload with path and line information but
+  never echo the value. Incoming files carrying
+  such patterns are dropped and reported; a `package.json` carrying one refuses
+  the whole document.
 - A dependency whose spec only resolves on this machine — `link:`, `file:`,
   `portal:`, `workspace:`, or a bare path like `E:/x`, `/x`, or `./x` — is left
-  out of the uploaded `package.json` and reported, because it would overwrite the
-  other machine's own spec with a path that does not exist there. Nothing is
-  invented in its place: the other machine keeps whatever it already has.
+  out of `dependencies`, `optionalDependencies`, and `devDependencies` in the
+  uploaded `package.json` and reported, because it would overwrite the other
+  machine's own spec with a path that does not exist there. Nothing is invented
+  in its place: the other machine keeps whatever it already has.
 - The Gist is created `public: false`. **Unlisted, not private**: anyone with the
   link can read it, so the link is the secret.
 - The GitHub token is never written anywhere; it is used for one request and can
-  come from the request body, the host environment, or a signed-in `gh` CLI.
+  come from the request body (read, upload, sync, and token check alike), the
+  host environment, or a signed-in `gh` CLI. Invalid tokens are reported as auth
+  errors instead of being swallowed as "available". The agent tool does not
+  accept a token argument at all.
 - The Gist id lives in `<profile>/.dsh-config-sync/settings.json` — inside a
   hidden directory, which backups never carry, so syncing a machine never leaks
   the id of the machine it came from.
-- Restoring is merge-style and reversible: nothing is written before the
-  overwritten bytes are snapshotted for 撤销上次同步.
+- Restoring is merge-style, idempotent, transactional, and reversible: only
+  changed files are written (CRLF and formatting of unchanged manifests are
+  preserved), every changed target is validated and snapshotted before the
+  first byte is replaced, and a failed write rolls back what it applied. A
+  partial rollback or undo keeps its journal so the operation can be retried.
 - Installing missing plugins is additive: it calls `installBundle` for each
   missing spec and nothing else. It never removes, disables, or rewrites a bundle
   selection, and running it twice is safe.
@@ -87,16 +110,21 @@ Text configuration from the profile directory: `package.json`,
 document format is `dsh-profile-backup` v0.2 — the same one the DSH plugin market
 reads and writes, so a backup from here imports there and vice versa.
 
+Lines are split on LF only, so lines that end in CRLF keep their `\r` and
+round-trip byte-for-byte. A semantically identical `package.json` is reported
+as `identical` and never rewritten just to change its formatting.
+
 Never included, and always listed as excluded in the UI:
 
 | Path | Why |
 | --- | --- |
 | `node_modules/`, `pnpm-lock.yaml` | reproducible from `package.json` |
-| `.git/`, `*.bak` | VCS state and repair leftovers |
+| `.git/`, `*.bak*`, `*.backup*`, `*.orig*`, `*.before-restore*` | VCS state, repair leftovers, and manual backup copies |
 | hidden directories (`.dsh-market/`, `.plugin-manager/`, `.dsh-config-sync/`) | logs, caches, this plugin's own undo snapshots |
 | `data/auths/credentials.sqlite`, any other binary file | a credential store, and not portable |
+| `.env`, `.env.*` | environment credential files |
 | `data/usage.json` | this machine's counters — include with the checkbox when wanted |
-| a machine-local `dependencies` entry | `link:`, `file:`, `portal:`, `workspace:`, or a bare path — means nothing elsewhere |
+| a machine-local `dependencies`, `optionalDependencies`, or `devDependencies` entry | `link:`, `file:`, `portal:`, `workspace:`, or a bare path — means nothing elsewhere |
 
 The machine-local dependency is the one exclusion that changes a file rather than
 dropping it whole: the entry is removed from the `package.json` in the document,
@@ -123,28 +151,71 @@ usable `package.json` is a hard refusal.
 Merge-style and reversible:
 
 - Files in the backup are written; files only the local machine has stay.
+  Unchanged files (including CRLF text) are never rewritten.
 - `package.json` is **merged**: dependencies and `dsh.profile.bundles` are
   unioned, so plugins already installed on the target machine are kept. Where both
   sides declare the same dependency the incoming spec wins — which is exactly why
   a machine-local spec is dropped at export time rather than left to overwrite the
   target's own.
-- Every overwritten or created path is copied into
-  `<profile>/.dsh-config-sync/undo/<stamp>/` first, so the import can be undone
-  from the page or with the tool's `undo` action.
+- Every changed existing path is copied into
+  `<profile>/.dsh-config-sync/undo/<stamp>/` first, the journal is written
+  before the first target, and each entry is marked `applying` (write-ahead)
+  before its rename and `applied` afterwards. Failure during apply reverts
+  applied entries in reverse; if that rollback or a later undo is interrupted,
+  the journal stays and only remaining entries are retried. An interrupted
+  `applying` record is resolved against the target's hash on recovery.
+- Undo records each restored file's post-image SHA-256 and checks the current
+  target before touching it. A file the user edited or replaced after the
+  restore is protected: undo stops with `undo-conflict`, keeps the snapshot,
+  and never overwrites an existing target or deletes a changed added file.
+  Snapshots written by an older plugin version have no post-image hash; they
+  are kept for manual recovery but automatic undo refuses to run blind.
+- The same verified plan object is applied after confirmation; a stale plan is
+  refused if a target's bytes changed or a new file appeared in the meantime.
+- Three-way sync stores per-file SHA-256 digests of the last shared cloud state
+  in `<profile>/.dsh-config-sync/settings.json` (never uploaded). Gist sync then:
+  applies only remote-changed files and keeps unrelated local edits; stops on
+  conflicting same-file edits; treats a Gist with no baseline as `unbased` and
+  asks before overwriting either side. Upload performs an optimistic check by
+  reading the remote copy immediately before an overwrite and skips a write
+  when the cloud already matches. The `includeMachine` choice used for an upload or Gist
+  restore is persisted with its baseline so later comparisons hash the same
+  file set.
+- Remote deletions are never applied implicitly (restore remains merge-style
+  and never deletes local files). Their previous baseline entries are kept, so
+  they stay visibly pending as `remoteDeleted` instead of being marked synced
+  and then resurrected by a later upload.
+- Upload, sync, settings save, restore, undo, plugin inventory/install, and the
+  agent tool take one FIFO async lock per resolved profile path, so a network
+  wait cannot interleave a stale Gist id or baseline write with another action.
+- Executable/dynamic configuration — JS/TS/shell/Python/etc., anything under
+  `suppliers/`, and YAML containing `!!js` or the YAML JS tag — needs
+  `trustExecutable: true` on Gist/file restore after the plan is shown.
 - Installed plugins are not part of a backup, so a restore leaves a manifest that
   names packages this machine may not have. ③ lists them after the sync and
   installs them one spec at a time; the same thing is available as
-  `GET /api/plugins` and `POST /api/plugins/install`. When the deployment
-  publishes no `pluginManager` service, the page says it cannot check rather than
-  showing an empty list.
+   `GET /api/plugins` and `POST /api/plugins/install { confirm: true }`. When the
+   deployment publishes no `pluginManager` service, the page says it cannot
+   check rather than showing an empty list. A bundle-only declaration with no
+   version/source is reported as `missing-spec` and never installed by bare name.
 
 ## GitHub Gist
 
-Upload updates the Gist this profile remembers, or creates a secret one and
+Upload updates the Gist this profile remembers, or creates an unlisted one and
 remembers it the first time; leave the id empty in 高级设置 and save to start a
-different Gist, or paste an id/link to adopt one. Download reads
-`dsh-profile-backup.json` from it and validates the document before anything is
-written.
+different Gist, or paste an id/link to adopt one. Changing the Gist clears the
+old baseline and timestamps. Download checks `truncated`, reads
+`dsh-profile-backup.json`, and validates the document (including path and
+credential checks) before anything is written.
+
+The immediate read-before-write detects changes already published before the
+upload starts. GitHub rejects conditional headers (`If-Match`) on an unsafe
+Gist `PATCH` with HTTP 400 ("not allowed ... unless supported by the endpoint"),
+and the endpoint exposes no compare-and-swap primitive. Two devices PATCHing
+inside the same network round-trip can therefore still race; this plugin cannot
+provide a strictly linearizable cross-device lock through that API. Sync or
+read first when another machine may be writing, and keep profile history in
+mind when forcing an overwrite.
 
 The token is never stored: paste one per session, or set `DSH_GITHUB_TOKEN` /
 `GITHUB_TOKEN` on the host, or sign in with the `gh` CLI — the page offers a
@@ -153,12 +224,19 @@ answers, the error names all three in that order and links to a token-creation
 page with the `gist` scope pre-ticked, instead of the library's own
 `Bad credentials`. A secret Gist is unlisted, **not private**: anyone with the
 link can read it, and through the API only its owner can read it at all.
+The page ignores late responses from an older cloud check by request
+generation and refreshes comparison state after upload, sync, undo, file
+restore, and usage-mode changes.
 
 ## Agent tool
 
 `config_backup` with `action`: `status`, `export`, `gist_upload`, `gist_read`,
 `restore`, `undo`. Gist actions use the remembered cloud copy when `gistId` is
 omitted, so "back this up" and "sync my configuration" work without an id.
+Tokens come only from the host environment or `gh`; there is no token argument.
+`confirm: true` is required to override remote changes on upload or local
+conflicts on a Gist restore; `trustExecutable: true` is required to apply
+executable/dynamic configuration listed in the plan.
 `export` writes inside `<profile>/.dsh-config-sync/exports/`, and `restore`
 reads only from inside the DSH home directory, so the tool cannot be used as a
 file-system escape. `gist_upload` reports which dependencies were left out and
@@ -171,7 +249,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Five check files, each a separate process, all offline: profiles are temporary
+Seven check files (305 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com`), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local
@@ -232,21 +310,25 @@ One `prefix` route on the bare web server:
 GET  /dsh-profile-gist-sync/api/status
 GET  /dsh-profile-gist-sync/api/export[?include=machine]
 POST /dsh-profile-gist-sync/api/settings  { gistId?, includeMachine? }
-POST /dsh-profile-gist-sync/api/sync      { id?, token? }
+POST /dsh-profile-gist-sync/api/sync      { id?, token?, confirm?, trustExecutable? }
 POST /dsh-profile-gist-sync/api/preview   { backup }
-POST /dsh-profile-gist-sync/api/restore   { backup, confirm: true }
+POST /dsh-profile-gist-sync/api/restore   { backup, confirm: true, trustExecutable? }
 POST /dsh-profile-gist-sync/api/undo      {}
 POST /dsh-profile-gist-sync/api/file/read { path }
 POST /dsh-profile-gist-sync/api/gist/token  { token? }
-POST /dsh-profile-gist-sync/api/gist/upload { id?, token?, includeMachine? }
+POST /dsh-profile-gist-sync/api/gist/upload { id?, token?, includeMachine?, confirm? }
 POST /dsh-profile-gist-sync/api/gist/read   { id?, token? }
 GET  /dsh-profile-gist-sync/api/plugins
-POST /dsh-profile-gist-sync/api/plugins/install {}
+POST /dsh-profile-gist-sync/api/plugins/install { confirm: true }
 ```
 
-`/api/sync` is `/api/gist/read` plus `/api/restore` in one step, restricted to a
-Gist target — that restriction is what keeps it from being a general write
-endpoint: the document still has to be a valid `dsh-profile-backup`.
+`/api/gist/read` returns `comparison` (`state`, changed/conflict path lists and
+counts against the stored baseline). `/api/sync` is a three-way smart restore:
+only remote-changed files are considered, unrelated local changes stay put,
+conflicts and an unbased overwrite return `409 conflict` unless `confirm: true`,
+and changed executable/dynamic files return `409 trust-required` unless
+`trustExecutable: true`. It is restricted to a Gist target and the document
+still has to be a valid `dsh-profile-backup`.
 
 `/api/plugins` answers what the profile declares and this machine lacks:
 
@@ -266,8 +348,8 @@ endpoint: the document still has to be a valid `dsh-profile-backup`.
 ```
 
 `reason` is `no-plugin-manager` or `plugin-manager-error`. `/api/plugins/install`
-takes no body, installs the resolvable entries one at a time, and answers the same
-inventory plus what happened to each spec:
+requires `{ "confirm": true }`, installs the resolvable entries one at a time,
+and answers the same inventory plus what happened to each spec:
 
 ```jsonc
 { …the /api/plugins fields…,
@@ -280,14 +362,15 @@ inventory plus what happened to each spec:
 
 `outcome` is `installed`, `already-present`, `failed`, or `skipped`; the last is a
 `link:`/`workspace:` spec this machine cannot install, whose `message` carries the
-`note` (`local-path` / `workspace-protocol`). A `failed` row carries the manager's
+`note` (`local-path`, `workspace-protocol`, `missing-spec`, `invalid-name`, or
+`invalid-spec`). A `failed` row carries the manager's
 own diagnostic. Both routes answer `200` when the service is absent — the degraded
 answer is a fact, not an error — and `/api/gist/upload` additionally returns
 `dropped` and `droppedEntries` describing the dependencies left out of the upload.
 
-Every request must pass the host's own gate (`connection.requestRejection`)
-when the host publishes one, and its Host must be loopback or an authority the
-deployment declared.
+The prefix route explicitly requests `auth: 'required'`; every request must pass
+the host's own gate when the host publishes one, and its Host must be present and
+name loopback or an authority the deployment declared.
 
 ## Licence
 

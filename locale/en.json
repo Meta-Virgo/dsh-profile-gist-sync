@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Config sync",
-    "description": "Upload this machine's configuration to the cloud in one click, sync it back, and see at a glance whether the two agree."
+    "description": "Safely back up this profile to an unlisted Gist with three-way sync, conflict checks, and explicit confirmation for executable configuration."
   },
   "tab": "Config sync",
   "title": "Config sync",

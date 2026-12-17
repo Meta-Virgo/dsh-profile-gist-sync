@@ -119,12 +119,17 @@ export function backupDocument(profile = 'test', extraFiles = []) {
  * throws) — so a green run is also the plugin's privacy contract: nothing but
  * api.github.com was reached. Returns the call log and a restore function.
  */
-export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', document = null } = {}) {
+export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', document = null, scopes = null, login = 'someone' } = {}) {
   const calls = []
+  let current = document ?? backupDocument()
+  let revision = 1
+  const etag = () => `"stub-revision-${revision}"`
+  const hooks = { beforePatch: null }
+  const faults = []
   const real = globalThis.fetch
-  const reply = (status, payload) => new Response(JSON.stringify(payload), {
+  const reply = (status, payload, extraHeaders = {}) => new Response(JSON.stringify(payload), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...extraHeaders },
   })
   globalThis.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input?.url ?? String(input)
@@ -138,24 +143,63 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
     // check can look one up without guessing how the caller spelled it.
     const headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]))
     calls.push({ method, path: url.replace('https://api.github.com', ''), body, headers })
+    const faultAt = faults.findIndex(fault => (fault.method === undefined || fault.method === method)
+      && url.includes(fault.pathIncludes ?? ''))
+    if (faultAt >= 0) {
+      const [fault] = faults.splice(faultAt, 1)
+      return reply(fault.status ?? 500, fault.body ?? { message: 'stub failure' }, fault.headers ?? {})
+    }
     if (method === 'POST' && url.endsWith('/gists')) {
-      return reply(201, { id: gistId, html_url: `https://gist.github.com/${gistId}`, updated_at: '2026-01-01T00:00:01Z', files: { 'dsh-profile-backup.json': {} } })
+      const content = body?.files?.['dsh-profile-backup.json']?.content
+      if (typeof content === 'string') {
+        try { current = JSON.parse(content) } catch { /* leave current as-is */ }
+      }
+      revision += 1
+      return reply(201, { id: gistId, html_url: `https://gist.github.com/${gistId}`, updated_at: '2026-01-01T00:00:01Z', files: { 'dsh-profile-backup.json': {} } }, { etag: etag() })
     }
     if (method === 'PATCH' && url.includes('/gists/')) {
-      return reply(200, { id: gistId, html_url: `https://gist.github.com/${gistId}`, updated_at: '2026-01-01T00:00:02Z', files: { 'dsh-profile-backup.json': {} } })
+      if (headers['if-match'] !== undefined || headers['if-unmodified-since'] !== undefined) {
+        return reply(400, {
+          message: 'Bad Request',
+          errors: ['Conditional request headers are not allowed in unsafe requests unless supported by the endpoint'],
+        })
+      }
+      if (typeof hooks.beforePatch === 'function') {
+        const hook = hooks.beforePatch
+        hooks.beforePatch = null
+        hook()
+      }
+      const content = body?.files?.['dsh-profile-backup.json']?.content
+      if (typeof content === 'string') {
+        try { current = JSON.parse(content) } catch { /* leave current as-is */ }
+      }
+      revision += 1
+      return reply(200, { id: gistId, html_url: `https://gist.github.com/${gistId}`, updated_at: '2026-01-01T00:00:02Z', files: { 'dsh-profile-backup.json': {} } }, { etag: etag() })
     }
     if (method === 'GET' && url.includes('/gists/')) {
       return reply(200, {
         id: gistId,
         html_url: `https://gist.github.com/${gistId}`,
         updated_at: '2026-01-01T00:00:02Z',
-        files: { 'dsh-profile-backup.json': { content: JSON.stringify(document ?? backupDocument()) } },
-      })
+        files: { 'dsh-profile-backup.json': { content: JSON.stringify(current) } },
+      }, { etag: etag() })
     }
-    if (method === 'GET' && url.endsWith('/user')) return reply(200, { login: 'someone' })
+    if (method === 'GET' && url.endsWith('/user')) {
+      return reply(200, { login }, scopes === null ? {} : { 'x-oauth-scopes': scopes.join(', ') })
+    }
     return reply(404, { message: `not stubbed: ${method} ${url}` })
   }
-  return { calls, restore: () => { globalThis.fetch = real } }
+  return {
+    calls,
+    hooks,
+    restore: () => { globalThis.fetch = real },
+    setDocument(value) { current = value; revision += 1 },
+    getDocument() { return current },
+    /** Make the next matching GitHub call answer with a chosen failure. */
+    failOnce({ method, pathIncludes, status = 500, body = { message: 'stub failure' }, headers = {} }) {
+      faults.push({ method, pathIncludes, status, body, headers })
+    },
+  }
 }
 
 /** The pinned token a stubbed call must carry. */
