@@ -119,7 +119,7 @@ export function backupDocument(profile = 'test', extraFiles = []) {
  * throws) — so a green run is also the plugin's privacy contract: nothing but
  * api.github.com was reached. Returns the call log and a restore function.
  */
-export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', document = null, scopes = null, login = 'someone' } = {}) {
+export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', document = null, scopes = null, login = 'someone', hasGist = true } = {}) {
   const calls = []
   let current = document ?? backupDocument()
   let revision = 1
@@ -130,6 +130,7 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
     started: 0,
     approved: false,
     denied: false,
+    hasGist,
     approve() { this.approved = true; this.denied = false },
     deny() { this.denied = true; this.approved = false },
   }
@@ -222,6 +223,16 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
         updated_at: '2026-01-01T00:00:02Z',
         files: { 'dsh-profile-backup.json': { content: JSON.stringify(current) } },
       }, { etag: etag() })
+    }
+    if (method === 'GET' && url.startsWith('https://api.github.com/gists?')) {
+      return reply(200, oauth.hasGist ? [{
+        id: gistId,
+        html_url: `https://gist.github.com/${gistId}`,
+        description: 'DSH profile configuration backup (dsh-profile-gist-sync)',
+        updated_at: '2026-01-01T00:00:02Z',
+        created_at: '2026-01-01T00:00:00Z',
+        files: { 'dsh-profile-backup.json': {} },
+      }] : [])
     }
     if (method === 'GET' && url.endsWith('/user')) {
       return reply(200, { login }, scopes === null ? {} : { 'x-oauth-scopes': scopes.join(', ') })

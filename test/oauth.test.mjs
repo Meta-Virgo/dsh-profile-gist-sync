@@ -91,7 +91,8 @@ const settingsFile = join(profile, '.dsh-config-sync', 'settings.json')
   const completed = await post('/api/github/device/poll', { flowId: start.payload.flowId })
   check('approving on GitHub completes the flow and returns the bound account',
     completed.status === 200 && completed.payload.status === 'complete'
-    && completed.payload.login === 'Meta-Virgo' && JSON.stringify(completed.payload.scopes) === JSON.stringify(['gist']),
+    && completed.payload.login === 'Meta-Virgo' && JSON.stringify(completed.payload.scopes) === JSON.stringify(['gist'])
+    && completed.payload.gistId === GIST && completed.payload.discoveredGist === true,
     JSON.stringify(completed.payload))
   check('the issued access token is never part of the browser response',
     !JSON.stringify(completed.payload).includes(TEST_TOKEN) && !JSON.stringify(completed.payload).includes('accessToken'),
@@ -100,6 +101,12 @@ const settingsFile = join(profile, '.dsh-config-sync', 'settings.json')
   check('the verified access token is stored privately in the hidden profile settings',
     stored?.accessToken === TEST_TOKEN && stored?.login === 'Meta-Virgo' && stored?.scopes?.includes('gist'),
     JSON.stringify({ login: stored?.login, scopes: stored?.scopes, tokenLength: stored?.accessToken?.length }))
+  check('the connected account\'s existing profile backup Gist is discovered and remembered automatically',
+    store.readSettings().gistId === GIST, String(store.readSettings().gistId))
+  const listCall = stub.calls.find(entry => entry.method === 'GET' && entry.path.startsWith('/gists?'))
+  check('Gist discovery lists only the authenticated account with the stored OAuth token',
+    listCall?.headers?.authorization === `Bearer ${TEST_TOKEN}` && listCall?.path.includes('per_page=100'),
+    JSON.stringify(listCall?.path))
   if (process.platform !== 'win32') {
     check('the stored OAuth file is owner-only on POSIX',
       (statSync(settingsFile).mode & 0o777) === 0o600, String(statSync(settingsFile).mode & 0o777))
@@ -164,6 +171,11 @@ const settingsFile = join(profile, '.dsh-config-sync', 'settings.json')
 
 // ---- client page has a connect dialog and no PAT instructions up front ---
 {
+  stub.oauth.hasGist = false
+  const none = await gist.listBackupGists(TEST_TOKEN)
+  stub.oauth.hasGist = true
+  check('an account with no plugin backup Gist produces an empty discovery list',
+    Array.isArray(none) && none.length === 0, JSON.stringify(none))
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   check('the page contains a GitHub connect dialog that calls the device flow',
     source.includes('/github/device/start') && source.includes('/github/device/poll')

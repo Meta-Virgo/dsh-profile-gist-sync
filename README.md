@@ -29,6 +29,11 @@ authorization page; approving once stores the authorization in this profile
 and automatically continues the action that asked for it. Ordinary users do
 not create, copy, or paste a Personal Access Token.
 
+If this profile has never remembered a Gist id, a successful authorization
+also looks through the connected account's Gists for this plugin's backup file
+and chooses the most recently updated profile backup automatically. A fresh
+machine therefore needs no Gist id typing: connect GitHub, sync, confirm once.
+
 Behind that dialog are three numbered steps, one button each:
 
 1. **状态** — one line saying whether this machine is in sync, has unpushed
@@ -265,7 +270,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Eight check files (334 checks), each a separate process, all offline: profiles are temporary
+Eight check files (337 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com` plus the two Device Flow endpoints), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local
