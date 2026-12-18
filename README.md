@@ -29,6 +29,12 @@ authorization page; approving once stores the authorization in this profile
 and automatically continues the action that asked for it. Ordinary users do
 not create, copy, or paste a Personal Access Token.
 
+The verification URL is opened synchronously from the click handler (not from
+an about:blank popup after an await), which works both in a normal browser and
+inside DSH Desktop's external-link window-open handler. If the system browser
+is unavailable, the dialog keeps a direct "Open GitHub authorization page" link
+and the one-time code visible for manual entry.
+
 If this profile has never remembered a Gist id, a successful authorization
 also looks through the connected account's Gists for this plugin's backup file
 and chooses the most recently updated profile backup automatically. The same
@@ -276,7 +282,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Eight check files (338 checks), each a separate process, all offline: profiles are temporary
+Eight check files (339 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com` plus the two Device Flow endpoints), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local

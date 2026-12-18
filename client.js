@@ -20,6 +20,9 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-profile-gist-sync'
     const API = '/dsh-profile-gist-sync/api'
     const TAB_ORDER = 70
+    // GitHub's Device Flow verification page. Opened synchronously from the
+    // click handler so the desktop host / browser treats it as a user gesture.
+    const GITHUB_DEVICE_URL = 'https://github.com/login/device'
 
     /** UI strings. English is the fallback every other locale resolves to. */
     const DICT = {
@@ -711,29 +714,20 @@ window.__ModuleLoader__.load({
         authGeneration.current = generation
         setCopied(false)
         setBusy('github-start')
-        let popup = null
-        try { popup = window.open('', '_blank') } catch { popup = null }
+        // Open the real https URL *before* awaiting the Host. DSH Desktop's
+        // window-open handler denies blank windows and only hands https URLs to
+        // the system browser; a window.open after an await also loses the user
+        // gesture in ordinary browsers. This single synchronous call works for
+        // both, while the dialog still shows the code/link as a fallback.
+        try { window.open(GITHUB_DEVICE_URL, '_blank', 'noopener,noreferrer') } catch { /* link in dialog remains */ }
         try {
           const flow = await api('/github/device/start', { method: 'POST', body: {} })
           if (generation !== authGeneration.current) {
-            try { popup?.close() } catch { /* already closed */ }
             return
           }
-          let opened = false
-          if (popup !== null && !popup.closed) {
-            try {
-              popup.location.href = flow.verificationUri
-              opened = true
-              popup.focus?.()
-            } catch {
-              opened = false
-            }
-          }
-          if (!opened) window.open(flow.verificationUri, '_blank', 'noopener,noreferrer')
           setDeviceAuth({ ...flow, status: 'waiting', error: null })
           void pollDeviceLoop(flow, generation)
         } catch (error) {
-          try { popup?.close() } catch { /* already closed */ }
           if (generation !== authGeneration.current) return
           setDeviceAuth({
             status: 'error',

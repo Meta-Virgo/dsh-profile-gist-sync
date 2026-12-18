@@ -187,6 +187,10 @@ const settingsFile = join(profile, '.dsh-config-sync', 'settings.json')
     && source.includes('githubConnectButton') && source.includes('githubDeviceCodeLabel'))
   check('the connect dialog opens GitHub verification in a new browser window',
     /window\.open\(/.test(source) && /verificationUri/.test(source))
+  check('GitHub verification opens synchronously before awaiting the host device-code request',
+    /const startGitHubConnect = async[\s\S]{0,1400}window\.open\(GITHUB_DEVICE_URL, '_blank', 'noopener,noreferrer'\)[\s\S]{0,500}await api\('\/github\/device\/start'/.test(source)
+    && !source.includes("window.open('', '_blank')")
+    && !source.includes('popup.location.href'))
   check('a fresh page probes the remaining token sources and opens the dialog automatically when none answer',
     /payload\.github\?\.connected !== true[\s\S]{0,450}\/gist\/token[\s\S]{0,240}setAuthRequired\(true\)/.test(source))
   check('the ordinary-user dialog explains GitHub authorization and automatic continuation instead of PAT steps',
