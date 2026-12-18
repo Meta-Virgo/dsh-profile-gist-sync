@@ -42,6 +42,13 @@ discovery runs on the next cloud check for a profile that already had a stored
 authorization from an earlier release. A fresh machine therefore needs no Gist
 id typing: connect GitHub, sync, confirm once.
 
+Backup discovery recognizes any Gist containing `dsh-profile-backup.json`;
+older releases used a different Gist description, so the description text is
+not used as a filter. For users behind a browser/system proxy, GitHub requests
+honor `HTTPS_PROXY` / `https_proxy` (with `NO_PROXY`) and the current Windows
+system proxy; `api.github.com` and `github.com` Device Flow are reached through
+the same transport.
+
 Behind that dialog are three numbered steps, one button each:
 
 1. **状态** — one line saying whether this machine is in sync, has unpushed
@@ -282,7 +289,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Eight check files (339 checks), each a separate process, all offline: profiles are temporary
+Nine check files (350 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com` plus the two Device Flow endpoints), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local

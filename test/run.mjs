@@ -18,9 +18,15 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 const files = readdirSync(here).filter(name => name.endsWith('.test.mjs')).sort()
 
 let failed = 0
+// Every check is offline. Even on a developer machine with a system/browser
+// proxy, force the shared fetch stubs to be used instead of the real proxy path.
+const offlineEnv = { ...process.env, NO_PROXY: '*', no_proxy: '*' }
+for (const name of ['HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy', 'HTTP_PROXY', 'http_proxy']) {
+  delete offlineEnv[name]
+}
 for (const file of files) {
   const started = Date.now()
-  const result = spawnSync(process.execPath, [join(here, file)], { stdio: 'inherit' })
+  const result = spawnSync(process.execPath, [join(here, file)], { stdio: 'inherit', env: offlineEnv })
   const elapsed = `${((Date.now() - started) / 1000).toFixed(1)}s`
   if (result.status !== 0) {
     failed += 1

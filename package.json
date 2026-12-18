@@ -1,6 +1,6 @@
 {
   "name": "dsh-profile-gist-sync",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "type": "module",
   "description": "Connect GitHub once, then safely back up this DSH profile's configuration to an unlisted Gist and sync it three-way across machines with conflict and executable-config confirmations. · 连接一次 GitHub，把本机 DSH 配置安全备份到不公开列出的 Gist，并跨机器三方同步；覆盖冲突或可执行配置前要求确认。",
   "icon": "icon.svg",

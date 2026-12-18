@@ -228,7 +228,7 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
       return reply(200, oauth.hasGist ? [{
         id: gistId,
         html_url: `https://gist.github.com/${gistId}`,
-        description: 'DSH profile configuration backup (dsh-profile-gist-sync)',
+        description: 'DSH desktop profile backup (plugins + config, no credentials.sqlite / usage.json)',
         updated_at: '2026-01-01T00:00:02Z',
         created_at: '2026-01-01T00:00:00Z',
         files: { 'dsh-profile-backup.json': {} },
