@@ -126,6 +126,13 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
   const etag = () => `"stub-revision-${revision}"`
   const hooks = { beforePatch: null }
   const faults = []
+  const oauth = {
+    started: 0,
+    approved: false,
+    denied: false,
+    approve() { this.approved = true; this.denied = false },
+    deny() { this.denied = true; this.approved = false },
+  }
   const real = globalThis.fetch
   const reply = (status, payload, extraHeaders = {}) => new Response(JSON.stringify(payload), {
     status,
@@ -134,20 +141,52 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
   globalThis.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input?.url ?? String(input)
     if (url.startsWith('http://127.0.0.1:') || url.startsWith('http://localhost:')) return real(input, init)
-    if (!url.startsWith('https://api.github.com/')) {
-      throw new Error(`a request went to ${url}; only api.github.com is allowed`)
+    const oauthDevice = url === 'https://github.com/login/device/code'
+    const oauthToken = url === 'https://github.com/login/oauth/access_token'
+    if (!url.startsWith('https://api.github.com/') && !oauthDevice && !oauthToken) {
+      throw new Error(`a request went to ${url}; only GitHub's API and Device Flow endpoints are allowed`)
     }
     const method = (init.method ?? 'GET').toUpperCase()
-    const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
     // Header names are case-insensitive on the wire; record them lowercased so a
     // check can look one up without guessing how the caller spelled it.
     const headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]))
-    calls.push({ method, path: url.replace('https://api.github.com', ''), body, headers })
+    const rawBody = typeof init.body === 'string' ? init.body : null
+    const body = rawBody === null
+      ? null
+      : headers['content-type']?.startsWith('application/x-www-form-urlencoded')
+        ? Object.fromEntries(new URLSearchParams(rawBody))
+        : JSON.parse(rawBody)
+    calls.push({ method, path: url.replace('https://api.github.com', ''), url, body, headers })
     const faultAt = faults.findIndex(fault => (fault.method === undefined || fault.method === method)
       && url.includes(fault.pathIncludes ?? ''))
     if (faultAt >= 0) {
       const [fault] = faults.splice(faultAt, 1)
       return reply(fault.status ?? 500, fault.body ?? { message: 'stub failure' }, fault.headers ?? {})
+    }
+    if (method === 'POST' && oauthDevice) {
+      oauth.started += 1
+      if (body?.client_id !== 'Ov23ctzytZwBSgsgxPD4' || body?.scope !== 'gist') {
+        return reply(400, { error: 'incorrect_client_credentials' })
+      }
+      return reply(200, {
+        device_code: 'stub-device-code-never-sent-to-browser',
+        user_code: 'ABCD-EFGH',
+        verification_uri: 'https://github.com/login/device',
+        expires_in: 900,
+        interval: 1,
+      })
+    }
+    if (method === 'POST' && oauthToken) {
+      if (
+        body?.client_id !== 'Ov23ctzytZwBSgsgxPD4'
+        || body?.device_code !== 'stub-device-code-never-sent-to-browser'
+        || body?.grant_type !== 'urn:ietf:params:oauth:grant-type:device_code'
+      ) {
+        return reply(400, { error: 'invalid_grant', error_description: 'stub device flow mismatch' })
+      }
+      if (oauth.denied) return reply(200, { error: 'access_denied' })
+      if (!oauth.approved) return reply(200, { error: 'authorization_pending' })
+      return reply(200, { access_token: TEST_TOKEN, token_type: 'bearer', scope: 'gist' })
     }
     if (method === 'POST' && url.endsWith('/gists')) {
       const content = body?.files?.['dsh-profile-backup.json']?.content
@@ -192,6 +231,7 @@ export function stubGithub({ gistId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90', docume
   return {
     calls,
     hooks,
+    oauth,
     restore: () => { globalThis.fetch = real },
     setDocument(value) { current = value; revision += 1 },
     getDocument() { return current },

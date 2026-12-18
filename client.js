@@ -90,12 +90,35 @@ window.__ModuleLoader__.load({
         saved: '✓ 已保存',
         gistIdHint: '这些设置不会进入备份，记在这里：',
         profileLocation: '本机 profile：',
-        tokenLabel: 'GitHub 令牌（一般不用填）',
-        tokenPlaceholder: '留空就用本机 gh 登录或环境变量',
+        tokenLabel: 'GitHub 令牌（备用）',
+        tokenPlaceholder: '通常不用填；直接点「连接 GitHub」授权即可',
         tokenCheck: '检测令牌',
-        tokenHint: '令牌只用于这一次请求，不会被保存。',
+        tokenHint: '推荐用「连接 GitHub」一次性授权并保存在本机；也可在这里粘贴临时令牌，只用于这一次请求，不保存。',
         tokenOk: '✓ 令牌可用：',
         tokenScopesMissing: '注意：令牌没有报告 gist 权限 · ',
+        githubConnectTitle: '连接 GitHub',
+        githubConnectBody: '同步配置需要读取你的不公开 Gist。点下面按钮，在 GitHub 页面登录并授权一次，回来后会自动继续；不需要创建或粘贴令牌。',
+        githubConnectButton: '使用 GitHub 授权',
+        githubConnecting: '正在打开 GitHub…',
+        githubReconnect: '重新连接 GitHub',
+        githubDeviceHeading: '在 GitHub 页面输入下面的代码',
+        githubDeviceStep1: '1. 已为你打开 GitHub 授权页；如果没看到，点下面的按钮重新打开。',
+        githubDeviceStep2: '2. 在页面输入下面的一次性代码，并点击 Authorize / 授权：',
+        githubDeviceCodeLabel: 'GitHub 授权代码',
+        githubOpenPage: '打开 GitHub 授权页',
+        githubCopyCode: '复制代码',
+        githubCopied: '✓ 已复制',
+        githubWaiting: '等待你在 GitHub 完成授权…',
+        githubLater: '稍后再说',
+        githubCancel: '取消',
+        githubSuccess: '✓ GitHub 已连接',
+        githubConnected: '✓ 已连接 GitHub',
+        githubDisconnect: '断开连接',
+        githubDisconnected: '已断开 GitHub 连接。',
+        githubDenied: '你取消了 GitHub 授权，尚未连接。',
+        githubExpired: '授权代码已过期，请重新连接。',
+        githubConnectError: '连接 GitHub 时出错：',
+        githubNeeded: '需要先连接 GitHub 才能同步。',
         includeMachine: '备份时带上本机用量统计（data/usage.json）',
         pickFile: '从备份文件恢复…',
         pendingTitle: '待恢复的备份文件',
@@ -158,6 +181,7 @@ window.__ModuleLoader__.load({
         'err.undo-conflict': '有文件在恢复之后又被改动了；撤销已停止以免覆盖你的新改动，快照已保留。',
         'err.other': '操作失败。',
         'source.request': '本次填写',
+        'source.oauth': '本机 GitHub 授权',
         'source.env': '环境变量',
         'source.gh': 'gh CLI',
         pluginsTitle: '插件',
@@ -184,10 +208,10 @@ window.__ModuleLoader__.load({
         'note.invalid-spec': '版本写法不合法，不自动安装',
         newMachineTitle: '第一次在另一台电脑上用',
         newMachineStep1: '在这台电脑装好这个插件，然后重启 DSH。',
-        newMachineStep2: '用同一个 GitHub 账号给令牌：secret Gist 只有它的主人能通过 API 读到，换个账号只会得到「找不到」。',
-        newMachineStep3: '打开这一页，点「从云端同步」，把配置取回来。',
+        newMachineStep2: '打开这一页，点「连接 GitHub」，用同一个 GitHub 账号登录并点一下授权。',
+        newMachineStep3: '回到这一页，点「从云端同步」（或直接点「使用 GitHub 授权」后会自动继续），把配置取回来。',
         newMachineStep4: '同步后这里会列出还差的插件，点「安装缺的插件」一次装完，再重启 DSH。',
-        newMachineHint: '令牌的三种给法和 gist 权限，写在出错时的提示里。',
+        newMachineHint: '授权只保存在这台电脑的 profile 里，会自动续用，不需要创建或粘贴令牌。',
       },
       en: {
         tab: 'Config sync',
@@ -257,12 +281,35 @@ window.__ModuleLoader__.load({
         saved: '✓ Saved',
         gistIdHint: 'These settings never enter a backup; they live at: ',
         profileLocation: 'This machine\u2019s profile: ',
-        tokenLabel: 'GitHub token (usually unnecessary)',
-        tokenPlaceholder: 'Empty uses this machine’s gh login or environment',
+        tokenLabel: 'GitHub token (fallback)',
+        tokenPlaceholder: 'Usually unnecessary; use “Connect GitHub” instead',
         tokenCheck: 'Check token',
-        tokenHint: 'The token is used for this request only and is never stored.',
+        tokenHint: '“Connect GitHub” is recommended and keeps the authorization on this machine. A manually pasted token is used for this request only and is never stored.',
         tokenOk: '✓ Token works: ',
         tokenScopesMissing: 'Note: the token did not report the gist scope · ',
+        githubConnectTitle: 'Connect GitHub',
+        githubConnectBody: 'Syncing needs access to your unlisted Gist. Click below, sign in on GitHub and authorize once; the plugin continues automatically when you return. There is no token to create or paste.',
+        githubConnectButton: 'Connect with GitHub',
+        githubConnecting: 'Opening GitHub…',
+        githubReconnect: 'Reconnect GitHub',
+        githubDeviceHeading: 'Enter this code on GitHub',
+        githubDeviceStep1: '1. GitHub’s authorization page has been opened for you; if you do not see it, use the button below.',
+        githubDeviceStep2: '2. Enter this one-time code on that page and click Authorize:',
+        githubDeviceCodeLabel: 'GitHub authorization code',
+        githubOpenPage: 'Open GitHub authorization page',
+        githubCopyCode: 'Copy code',
+        githubCopied: '✓ Copied',
+        githubWaiting: 'Waiting for you to finish authorizing on GitHub…',
+        githubLater: 'Not now',
+        githubCancel: 'Cancel',
+        githubSuccess: '✓ GitHub connected',
+        githubConnected: '✓ Connected to GitHub',
+        githubDisconnect: 'Disconnect',
+        githubDisconnected: 'GitHub disconnected.',
+        githubDenied: 'You cancelled GitHub authorization. Nothing was connected.',
+        githubExpired: 'The authorization code expired. Please connect again.',
+        githubConnectError: 'Could not connect to GitHub: ',
+        githubNeeded: 'Connect GitHub before syncing.',
         includeMachine: "Include this machine's usage counters (data/usage.json)",
         pickFile: 'Restore from a backup file…',
         pendingTitle: 'Backup file ready to restore',
@@ -325,6 +372,7 @@ window.__ModuleLoader__.load({
         'err.undo-conflict': 'A file changed again after the restore. Undo stopped to protect your newer edit; the snapshot was kept.',
         'err.other': 'The operation failed.',
         'source.request': 'entered here',
+        'source.oauth': 'GitHub authorization on this machine',
         'source.env': 'environment variable',
         'source.gh': 'gh CLI',
         pluginsTitle: 'Plugins',
@@ -351,10 +399,10 @@ window.__ModuleLoader__.load({
         'note.invalid-spec': 'invalid version spec — not installed automatically',
         newMachineTitle: 'Using this on another computer the first time',
         newMachineStep1: 'Install this plugin there, then restart DSH.',
-        newMachineStep2: 'Give it a token for the same GitHub account: a secret Gist is readable through the API only by its owner, so another account just gets "not found".',
-        newMachineStep3: 'Open this page and press “Sync from cloud” to bring the configuration over.',
+        newMachineStep2: 'Open this page and press “Connect with GitHub”; sign in with the same GitHub account and click Authorize.',
+        newMachineStep3: 'Return here and press “Sync from cloud” (or just press “Connect with GitHub”, which continues automatically) to bring the configuration over.',
         newMachineStep4: 'What is still missing then appears here; press “Install the missing plugins” once, then restart DSH.',
-        newMachineHint: 'The three token sources and the gist scope are in the error message when something fails.',
+        newMachineHint: 'The authorization stays on this machine inside the profile and is reused automatically; there is no token to create or paste.',
       },
       'zh-CN': null,
     }
@@ -401,6 +449,16 @@ window.__ModuleLoader__.load({
 .dcsx-subtitle { font-size:12.5px; font-weight:600; }
 .dcsx-steps { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; color:var(--dsw-alias-label-secondary); font-size:12.5px; }
 .dcsx-busy { color:var(--dsw-alias-label-secondary); }
+.dcsx-authbackdrop { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(20,15,10,.42); backdrop-filter:blur(2px); }
+.dcsx-authcard { width:min(470px,100%); max-height:calc(100vh - 40px); overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; gap:14px; padding:24px; border-radius:18px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); box-shadow:0 18px 60px rgba(0,0,0,.28); text-align:left; }
+.dcsx-authmark { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--dsw-alias-brand-primary); color:#fff; font-size:19px; font-weight:700; letter-spacing:-1px; }
+.dcsx-authtitle { font-size:19px; font-weight:650; line-height:1.35; }
+.dcsx-authbody { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.7; }
+.dcsx-authsteps { margin:0; padding-left:19px; display:flex; flex-direction:column; gap:6px; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.65; }
+.dcsx-authcode { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:12px; border:1px dashed var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); }
+.dcsx-authcode strong { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:28px; line-height:1.2; letter-spacing:4px; user-select:all; }
+.dcsx-authactions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.dcsx-authfoot { display:flex; justify-content:flex-end; }
 `
     let injected = false
     /** Add this page's stylesheet once per document. */
@@ -465,6 +523,8 @@ window.__ModuleLoader__.load({
       const [pending, setPending] = React.useState(null)
       const [gistId, setGistId] = React.useState('')
       const [token, setToken] = React.useState('')
+      const tokenRef = React.useRef('')
+      tokenRef.current = token
       const [includeMachine, setIncludeMachine] = React.useState(false)
       const [statusError, setStatusError] = React.useState(null)
       const [showFiles, setShowFiles] = React.useState(false)
@@ -477,6 +537,11 @@ window.__ModuleLoader__.load({
       const [syncDecision, setSyncDecision] = React.useState(null)
       const [syncApproved, setSyncApproved] = React.useState({ confirm: false, trustExecutable: false })
       const cloudRequest = React.useRef(0)
+      const [authRequired, setAuthRequired] = React.useState(false)
+      const [deviceAuth, setDeviceAuth] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const authGeneration = React.useRef(0)
+      const authIntent = React.useRef(null)
 
       const errorText = React.useCallback((error) => {
         const code = typeof error?.code === 'string' ? error.code : 'other'
@@ -493,7 +558,15 @@ window.__ModuleLoader__.load({
         try {
           await task()
         } catch (error) {
-          setNotice({ kind: 'error', text: errorText(error) })
+          if (error?.code === 'auth') {
+            // Never show the long PAT instructions to an ordinary user: ask
+            // the Host for a GitHub Device Flow authorization instead.
+            authIntent.current = label === 'upload' || label === 'sync' ? label : null
+            setNotice(null)
+            setAuthRequired(true)
+          } else {
+            setNotice({ kind: 'error', text: errorText(error) })
+          }
         } finally {
           setBusy(null)
         }
@@ -514,9 +587,10 @@ window.__ModuleLoader__.load({
         cloudRequest.current = requestId
         setCloud({ state: 'checking' })
         try {
+          const typed = tokenRef.current.trim()
           const payload = await api('/gist/read', {
             method: 'POST',
-            body: token.trim() === '' ? {} : { token: token.trim() },
+            body: typed === '' ? {} : { token: typed },
           })
           if (requestId !== cloudRequest.current) return
           const comparison = payload.comparison ?? null
@@ -529,12 +603,18 @@ window.__ModuleLoader__.load({
           })
         } catch (error) {
           if (requestId !== cloudRequest.current) return
+          if (error?.code === 'auth') {
+            setCloud({ state: 'auth-needed' })
+            authIntent.current = null
+            setAuthRequired(true)
+            return
+          }
           setCloud({
             state: error?.code === 'no-cloud' ? 'none' : 'error',
             text: errorText(error),
           })
         }
-      }, [errorText, token])
+      }, [errorText])
 
       /** Which declared plugins this machine does not have yet. */
       const checkPlugins = React.useCallback(async () => {
@@ -546,6 +626,139 @@ window.__ModuleLoader__.load({
           setPlugins({ available: false, reason: 'unreachable', text: errorText(error) })
         }
       }, [errorText])
+
+      /** Copy the short one-time code shown on the authorization dialog. */
+      const copyDeviceCode = () => {
+        const code = deviceAuth?.userCode
+        if (typeof code !== 'string' || code === '') return
+        try {
+          const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined
+          if (clipboard !== undefined && typeof clipboard.writeText === 'function') {
+            void clipboard.writeText(code).then(() => setCopied(true)).catch(() => {})
+          }
+        } catch {
+          // The code is selectable text, so copying is only a convenience.
+        }
+      }
+
+      /**
+       * Poll GitHub's Device Flow through the Host until approved, denied, or
+       * expired. The access token is stored by the Host and never returned here.
+       */
+      const pollDeviceLoop = async (flow, generation) => {
+        const seconds = Number.isFinite(Number(flow.interval)) && Number(flow.interval) > 0
+          ? Math.max(1, Number(flow.interval))
+          : 5
+        await new Promise(resolve => setTimeout(resolve, seconds * 1000))
+        if (generation !== authGeneration.current) return
+        let result
+        try {
+          result = await api('/github/device/poll', { method: 'POST', body: { flowId: flow.flowId } })
+        } catch (error) {
+          if (generation !== authGeneration.current) return
+          setDeviceAuth(previous => previous === null ? previous : {
+            ...previous, status: 'error', error: errorText(error),
+          })
+          return
+        }
+        if (generation !== authGeneration.current) return
+        if (result?.status === 'complete') {
+          authGeneration.current += 1
+          setAuthRequired(false)
+          setDeviceAuth(null)
+          setCopied(false)
+          tokenRef.current = ''
+          setToken('')
+          setNotice({
+            kind: 'ok',
+            text: `${t('githubSuccess')}${typeof result.login === 'string' && result.login !== '' ? ` · ${result.login}` : ''}`,
+          })
+          const intent = authIntent.current
+          authIntent.current = null
+          try {
+            await refresh()
+            await checkPlugins()
+            if (intent === 'sync') sync({})
+            else if (intent === 'upload') upload(false)
+            else await checkCloud()
+          } catch (error) {
+            setNotice({ kind: 'error', text: errorText(error) })
+          }
+          return
+        }
+        if (result?.status === 'pending' || result?.status === 'slow_down') {
+          const nextInterval = Number.isFinite(Number(result.interval)) && Number(result.interval) > 0
+            ? Math.max(1, Number(result.interval))
+            : seconds
+          setDeviceAuth(previous => previous === null ? previous : { ...previous, interval: nextInterval })
+          void pollDeviceLoop({ ...flow, interval: nextInterval }, generation)
+          return
+        }
+        if (result?.status === 'denied') {
+          setDeviceAuth(previous => previous === null ? previous : { ...previous, status: 'error', error: t('githubDenied') })
+          return
+        }
+        if (result?.status === 'expired') {
+          setDeviceAuth(previous => previous === null ? previous : { ...previous, status: 'error', error: t('githubExpired') })
+          return
+        }
+        setDeviceAuth(previous => previous === null ? previous : {
+          ...previous, status: 'error', error: t('githubConnectError'),
+        })
+      }
+
+      /** Open GitHub's verification page immediately, then poll in the background. */
+      const startGitHubConnect = async () => {
+        if (busy === 'github-start') return
+        const generation = authGeneration.current + 1
+        authGeneration.current = generation
+        // A previously typed (wrong) manual token must not override the new
+        // stored authorization after this flow completes.
+        tokenRef.current = ''
+        setToken('')
+        setCopied(false)
+        setBusy('github-start')
+        let popup = null
+        try { popup = window.open('', '_blank') } catch { popup = null }
+        try {
+          const flow = await api('/github/device/start', { method: 'POST', body: {} })
+          if (generation !== authGeneration.current) {
+            try { popup?.close() } catch { /* already closed */ }
+            return
+          }
+          let opened = false
+          if (popup !== null && !popup.closed) {
+            try {
+              popup.location.href = flow.verificationUri
+              opened = true
+              popup.focus?.()
+            } catch {
+              opened = false
+            }
+          }
+          if (!opened) window.open(flow.verificationUri, '_blank', 'noopener,noreferrer')
+          setDeviceAuth({ ...flow, status: 'waiting', error: null })
+          void pollDeviceLoop(flow, generation)
+        } catch (error) {
+          try { popup?.close() } catch { /* already closed */ }
+          if (generation !== authGeneration.current) return
+          setDeviceAuth({
+            status: 'error',
+            error: error?.code === 'auth' ? t('githubConnectError') : errorText(error),
+          })
+        } finally {
+          if (generation === authGeneration.current) setBusy(null)
+        }
+      }
+
+      /** Close the dialog and invalidate any in-flight polling loop. */
+      const dismissAuth = () => {
+        authGeneration.current += 1
+        authIntent.current = null
+        setAuthRequired(false)
+        setDeviceAuth(null)
+        setCopied(false)
+      }
 
       /** A one-line result banner, defined before any render path uses it. */
       const noticeView = (value) => h('div', { className: `dcsx-notice dcsx-notice-${value.kind}` },
@@ -567,6 +780,16 @@ window.__ModuleLoader__.load({
           try {
             const payload = await refresh()
             if (payload.cloud.gistId !== null) await checkCloud()
+            else if (payload.github?.connected !== true) {
+              // Fresh install: no remembered Gist and no local authorization.
+              // Probe env/gh once; when neither answers, open the Connect
+              // GitHub dialog immediately instead of showing no-cloud first.
+              try {
+                await api('/gist/token', { method: 'POST', body: {} })
+              } catch (error) {
+                if (error?.code === 'auth') setAuthRequired(true)
+              }
+            }
           } catch (error) {
             // Without this route there is nothing this page can do, so it must
             // say why instead of showing "checking" forever.
@@ -582,7 +805,7 @@ window.__ModuleLoader__.load({
 
       const upload = (force = false) => run('upload', async () => {
         const body = { includeMachine }
-        if (token.trim() !== '') body.token = token.trim()
+        if (tokenRef.current.trim() !== '') body.token = tokenRef.current.trim()
         if (force) body.confirm = true
         let payload
         try {
@@ -613,7 +836,7 @@ window.__ModuleLoader__.load({
 
       const sync = (flags = {}) => run('sync', async () => {
         const body = {}
-        if (token.trim() !== '') body.token = token.trim()
+        if (tokenRef.current.trim() !== '') body.token = tokenRef.current.trim()
         if (flags.confirm === true) body.confirm = true
         if (flags.trustExecutable === true) body.trustExecutable = true
         let payload
@@ -702,6 +925,18 @@ window.__ModuleLoader__.load({
           ? (payload.scopes.includes('gist') ? ' · gist ✓' : ` · ${t('tokenScopesMissing')}${payload.scopes.join(', ') || '—'}`)
           : ''
         setNotice({ kind: 'ok', text: `${t('tokenOk')}${t(`source.${payload.source}`)}${login}${scopes}` })
+      })
+
+      const disconnectGitHub = () => run('disconnect', async () => {
+        authGeneration.current += 1
+        authIntent.current = null
+        await api('/github/disconnect', { method: 'POST', body: { confirm: true } })
+        setAuthRequired(false)
+        setDeviceAuth(null)
+        setCopied(false)
+        setNotice({ kind: 'ok', text: t('githubDisconnected') })
+        await refresh()
+        setCloud(gistId.trim() === '' ? { state: 'none' } : { state: 'auth-needed' })
       })
 
       /** Remember the usage-counter choice as soon as it is toggled. */
@@ -950,6 +1185,76 @@ window.__ModuleLoader__.load({
         ),
       )
 
+      const authFailed = deviceAuth !== null && (deviceAuth.status === 'error' || deviceAuth.status === 'expired')
+      const authContent = []
+      if (authRequired) {
+        authContent.push(h('div', { key: 'mark', className: 'dcsx-authmark' }, 'GH'))
+        if (deviceAuth !== null && deviceAuth.status === 'waiting') {
+          authContent.push(
+            h('div', { key: 'title', className: 'dcsx-authtitle' }, t('githubDeviceHeading')),
+            h('ol', { key: 'steps', className: 'dcsx-authsteps' },
+              h('li', null, t('githubDeviceStep1')),
+              h('li', null, t('githubDeviceStep2')),
+            ),
+            h('div', { key: 'code', className: 'dcsx-authcode' },
+              h('div', null,
+                h('div', { className: 'dcsx-hint' }, t('githubDeviceCodeLabel')),
+                h('strong', null, deviceAuth.userCode),
+              ),
+              h('button', {
+                className: 'dcsx-btn',
+                type: 'button',
+                onClick: copyDeviceCode,
+                disabled: copied,
+              }, copied ? t('githubCopied') : t('githubCopyCode')),
+            ),
+            h('div', { key: 'waiting', className: 'dcsx-hint dcsx-busy' }, t('githubWaiting')),
+            h('div', { key: 'actions', className: 'dcsx-authactions' },
+              h('a', {
+                className: 'dcsx-btn',
+                href: deviceAuth.verificationUri,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              }, t('githubOpenPage')),
+            ),
+            h('div', { key: 'foot', className: 'dcsx-authfoot' },
+              h('button', { className: 'dcsx-btn dcsx-btn-link', type: 'button', onClick: dismissAuth }, t('githubCancel')),
+            ),
+          )
+        } else{
+          authContent.push(h('div', { key: 'title', className: 'dcsx-authtitle' }, t('githubConnectTitle')))
+          if (authFailed) {
+            authContent.push(h('div', {
+              key: 'error',
+              className: 'dcsx-notice dcsx-notice-error',
+            }, deviceAuth.error === null || deviceAuth.error === undefined ? t('githubConnectError') : deviceAuth.error))
+          } else {
+            authContent.push(h('p', { key: 'body', className: 'dcsx-authbody' }, t('githubConnectBody')))
+          }
+          authContent.push(
+            h('div', { key: 'actions', className: 'dcsx-authactions' },
+              h('button', {
+                className: 'dcsx-btn dcsx-btn-primary',
+                type: 'button',
+                onClick: startGitHubConnect,
+                disabled: busy === 'github-start',
+              }, busy === 'github-start' ? t('githubConnecting') : (authFailed ? t('githubReconnect') : t('githubConnectButton'))),
+            ),
+            h('div', { key: 'foot', className: 'dcsx-authfoot' },
+              h('button', { className: 'dcsx-btn dcsx-btn-link', type: 'button', onClick: dismissAuth }, t('githubLater')),
+            ),
+          )
+        }
+      }
+      const authDialog = authRequired
+        ? h('div', {
+            className: 'dcsx-authbackdrop',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': t('githubConnectTitle'),
+          }, h('div', { className: 'dcsx-authcard' }, ...authContent))
+        : null
+
       const advanced = h('details', { className: 'dcsx-details' },
         h('summary', null, t('advanced')),
         h('div', { className: 'dcsx-advbody' },
@@ -965,6 +1270,12 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'dcsx-hint' }, settings === null ? t('needRestart') : `${t('gistIdHint')}${settings.settingsFile ?? ''}`),
           h('div', { className: 'dcsx-hint' }, `${t('profileLocation')}${status.profile}（${status.root ?? ''}）`),
+          status.github?.connected === true
+            ? h('div', { className: 'dcsx-hint' },
+                `${t('githubConnected')}${typeof status.github.login === 'string' && status.github.login !== '' ? ` · ${status.github.login}` : ''} `,
+                h('button', { className: 'dcsx-btn dcsx-btn-link', type: 'button', onClick: disconnectGitHub, disabled }, t('githubDisconnect')),
+              )
+            : null,
           h('div', { className: 'dcsx-field' },
             h('span', { className: 'dcsx-key' }, t('tokenLabel')),
             h('input', {
@@ -1022,6 +1333,7 @@ window.__ModuleLoader__.load({
         uploadCard,
         syncCard,
         pendingCard,
+        authDialog,
         advanced,
       )
     }
@@ -1067,6 +1379,9 @@ window.__ModuleLoader__.load({
           text: `${t('cloudUnbased')} ${changed} ${t('cloudChangedUnit')}`,
           hint: t('cloudUnbasedHint'),
         }
+      }
+      if (cloud.state === 'auth-needed') {
+        return { kind: 'warn', text: t('githubNeeded'), hint: null }
       }
       if (cloud.state === 'error') {
         return { kind: 'warn', text: `${t('cloudUnreachable')}：${cloud.text}`, hint: null }

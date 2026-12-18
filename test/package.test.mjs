@@ -155,6 +155,7 @@ const FIXTURES = new Set([
   'b1b2c3d4e5f60718293a4b5c6d7e8f90',
   'c1b2c3d4e5f60718293a4b5c6d7e8f90',
   'd1b2c3d4e5f60718293a4b5c6d7e8f90',
+  'e1b2c3d4e5f60718293a4b5c6d7e8f90',
 ])
 const text = shipped.map(file => readFileSync(join(installed, file), 'utf8')).join('\n')
 const leaks = (text.match(/[A-Za-z]:\\\\?Users\\\\?[^"'\s]+|gho_[A-Za-z0-9]{20,}|\b[0-9a-f]{32}\b/g) ?? [])

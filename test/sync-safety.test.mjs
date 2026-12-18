@@ -89,11 +89,11 @@ const auth = { token: TEST_TOKEN }
   // The page must include that token in check, upload, and sync bodies.
   const clientSource = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   check('the page sends an entered token when checking the cloud',
-    /api\('\/gist\/read'[\s\S]{0,160}token: token\.trim\(\)/.test(clientSource), 'checkCloud body')
+    /const typed = tokenRef\.current\.trim\(\)[\s\S]{0,160}body: typed === '' \? \{\} : \{ token: typed \}/.test(clientSource), 'checkCloud body')
   check('the page sends an entered token when uploading',
-    /const body = \{ includeMachine \}[\s\S]{0,120}body\.token = token\.trim\(\)/.test(clientSource), 'upload body')
+    /const body = \{ includeMachine \}[\s\S]{0,140}body\.token = tokenRef\.current\.trim\(\)/.test(clientSource), 'upload body')
   check('the page sends an entered token when syncing',
-    /const body = \{\}[\s\S]{0,100}body\.token = token\.trim\(\)/.test(clientSource), 'sync body')
+    /const body = \{\}[\s\S]{0,120}body\.token = tokenRef\.current\.trim\(\)/.test(clientSource), 'sync body')
   check('the page asks the host to confirm plugin installation',
     /api\('\/plugins\/install', \{ method: 'POST', body: \{ confirm: true \} \}\)/.test(clientSource))
   check('the page registers its tab in the current Plugins slot, not the retired settings slot',

@@ -23,7 +23,13 @@ package is plain ESM that Node runs as-is.
 
 ## The page
 
-Three numbered steps, one button each; nothing has to be typed.
+The first time there is no GitHub authorization, the page opens a single
+**连接 GitHub / Connect GitHub** dialog. Clicking it opens GitHub's own
+authorization page; approving once stores the authorization in this profile
+and automatically continues the action that asked for it. Ordinary users do
+not create, copy, or paste a Personal Access Token.
+
+Behind that dialog are three numbered steps, one button each:
 
 1. **状态** — one line saying whether this machine is in sync, has unpushed
    changes (`local-ahead`), can pull cloud changes (`remote-ahead`), has changes
@@ -43,9 +49,10 @@ Three numbered steps, one button each; nothing has to be typed.
    button (which sends an explicit confirmation). Local bundle-only declarations
    with no version/source are never installed by bare package name.
 
-Everything fiddly (the Gist id, a token, the machine-state checkbox, restoring
-from a backup file, the file list, the new-machine checklist) sits in a collapsed
-**高级设置** section. The Gist id and the last upload/sync are remembered in
+Everything fiddly (the Gist id, manual-token fallback, the machine-state
+checkbox, restoring from a backup file, the file list, the new-machine
+checklist) sits in a collapsed **高级设置** section. The Gist id, stored GitHub
+authorization, and last upload/sync are remembered in
 `<profile>/.dsh-config-sync/settings.json`; that file is never part of a backup.
 
 ## Using this on a second machine
@@ -66,7 +73,9 @@ supply one.
 
 Short version, for anyone deciding whether to install this:
 
-- The only host ever contacted is `api.github.com`. The checks in `test/` fail if
+- The only hosts ever contacted are `api.github.com` and GitHub's own Device
+  Flow endpoints on `github.com` (`/login/device/code` and
+  `/login/oauth/access_token`). The checks in `test/` fail if
   the plugin opens any other connection.
 - Upload sends text configuration only — the files listed below. Credential
   stores, `.env*`, binaries, `node_modules`, the lockfile, and this machine's
@@ -85,11 +94,14 @@ Short version, for anyone deciding whether to install this:
   in its place: the other machine keeps whatever it already has.
 - The Gist is created `public: false`. **Unlisted, not private**: anyone with the
   link can read it, so the link is the secret.
-- The GitHub token is never written anywhere; it is used for one request and can
-  come from the request body (read, upload, sync, and token check alike), the
-  host environment, or a signed-in `gh` CLI. Invalid tokens are reported as auth
-  errors instead of being swallowed as "available". The agent tool does not
-  accept a token argument at all.
+- The normal path uses GitHub's OAuth Device Flow through the plugin's public
+  OAuth App client id (`Ov23ctzytZwBSgsgxPD4`); no client secret is embedded.
+  The issued user token is stored only in the hidden profile settings file,
+  never in a backup. A token pasted into 高级设置 is used for one request only.
+  Advanced deployments can still use the host environment or a signed-in `gh`
+  CLI. Invalid credentials are reported as auth errors, and the settings page
+  opens the Connect GitHub dialog instead of dumping PAT instructions. The
+  agent tool does not accept a token argument at all.
 - The Gist id lives in `<profile>/.dsh-config-sync/settings.json` — inside a
   hidden directory, which backups never carry, so syncing a machine never leaks
   the id of the machine it came from.
@@ -217,13 +229,16 @@ provide a strictly linearizable cross-device lock through that API. Sync or
 read first when another machine may be writing, and keep profile history in
 mind when forcing an overwrite.
 
-The token is never stored: paste one per session, or set `DSH_GITHUB_TOKEN` /
-`GITHUB_TOKEN` on the host, or sign in with the `gh` CLI — the page offers a
-"check token" button that reports which source answered. When none of the three
-answers, the error names all three in that order and links to a token-creation
-page with the `gist` scope pre-ticked, instead of the library's own
-`Bad credentials`. A secret Gist is unlisted, **not private**: anyone with the
-link can read it, and through the API only its owner can read it at all.
+Connect GitHub uses the OAuth Device Flow: the page opens GitHub's verification
+URL, shows the short one-time code, and polls the Host until the account owner
+approves or denies. The Host keeps the device code and access token off the
+browser channel; only the connected login name is shown. A successful
+authorization is stored in the profile's hidden `settings.json` (mode `0600`)
+and reused automatically, so later opens and restarts need no login. The
+advanced manual-token field, `DSH_GITHUB_TOKEN` / `GITHUB_TOKEN`, and a
+signed-in `gh` CLI remain fallbacks. A secret Gist is unlisted, **not private**:
+anyone with the link can read it, and through the API only its owner can read
+it at all.
 The page ignores late responses from an older cloud check by request
 generation and refreshes comparison state after upload, sync, undo, file
 restore, and usage-mode changes.
@@ -233,7 +248,8 @@ restore, and usage-mode changes.
 `config_backup` with `action`: `status`, `export`, `gist_upload`, `gist_read`,
 `restore`, `undo`. Gist actions use the remembered cloud copy when `gistId` is
 omitted, so "back this up" and "sync my configuration" work without an id.
-Tokens come only from the host environment or `gh`; there is no token argument.
+Tokens come from the plugin's stored GitHub authorization, the host environment,
+or `gh`; there is no token argument.
 `confirm: true` is required to override remote changes on upload or local
 conflicts on a Gist restore; `trustExecutable: true` is required to apply
 executable/dynamic configuration listed in the plan.
@@ -249,9 +265,9 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Seven check files (306 checks), each a separate process, all offline: profiles are temporary
+Eight check files (334 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
-`api.github.com`), and the only server any check talks to is its own loopback
+`api.github.com` plus the two Device Flow endpoints), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local
 dependency drop and its report, the restore plan and undo, the union guarantee,
 the missing-plugin computation and the install route against a stubbed plugin
