@@ -183,11 +183,13 @@ check('a name only the bundle list declares is still declared',
   JSON.stringify(plugins.declaredPlugins(unionProfile).map(entry => entry.name)))
 
 /** A plugin manager double; omitted rows stay omitted the way a host would. */
-function stubManager({ plugins: rows = null, bundles = [], installBehavior = null } = {}) {
+function stubManager({ plugins: rows = null, bundles = [], installBehavior = null, removeBehavior = null } = {}) {
   const installed = []
+  const removed = []
   const state = { bundles: new Map(bundles.map(bundle => [bundle.name, bundle])) }
   return {
     installed,
+    removed,
     state,
     async listPlugins() {
       // A host that publishes no loader list reports null, not an empty array:
@@ -197,18 +199,103 @@ function stubManager({ plugins: rows = null, bundles = [], installBehavior = nul
     async listBundles() {
       return [...state.bundles.values()]
     },
-    async installBundle(spec) {
+    async installBundle(spec, options) {
       installed.push(spec)
       return installBehavior === null
         ? { changed: true, application: 'restart-required' }
-        : installBehavior(spec, state)
+        : installBehavior(spec, state, options)
     },
+    ...(removeBehavior === null
+      ? {}
+      : {
+          async removeBundle(name) {
+            removed.push(name)
+            return removeBehavior(name, state)
+          },
+        }),
   }
 }
 
 /** A host context offering only what the code under test asks for. */
 function hostOf(pluginManager) {
   return { get: (name) => (name === 'pluginManager' ? pluginManager : undefined), pluginManager }
+}
+
+/** Apply one change to a profile's package.json on disk. */
+function editManifest(root, edit) {
+  const file = join(root, 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  edit(manifest)
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+}
+
+/**
+ * A manager that behaves like DSH 0.3.0-rc.4 with HMR: installBundle refuses a
+ * package already present in package.json as already-installed, even when the
+ * files are missing; removeBundle removes the declaration and its selection
+ * first, so a second install can succeed.
+ */
+function declaredMissingManager(root, { throwAlready = false, failInstall = false, enabled = true } = {}) {
+  return stubManager({
+    plugins: [{ moduleName: '@deepseek-ai/dsh-base' }],
+    bundles: [
+      { name: '@deepseek-ai/dsh-base', availability: 'installation', installed: false, version: '0.3.0-rc.4' },
+      { name: 'some-plugin', availability: 'missing', installed: true, enabled, version: '1.0.0', source: 'some-plugin@^1.0.0' },
+    ],
+    installBehavior: (spec, state, options) => {
+      const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+      if (manifest.dependencies?.['some-plugin'] !== undefined) {
+        if (throwAlready) {
+          const error = new Error('some-plugin is already installed')
+          error.code = 'already-installed'
+          throw error
+        }
+        return { changed: false, application: 'failed', error: { code: 'already-installed' } }
+      }
+      if (failInstall) {
+        return { changed: false, application: 'failed', error: { code: 'operation-error', diagnostic: 'ERR_PNPM_FETCH_404' } }
+      }
+      editManifest(root, (next) => {
+        next.dependencies = { ...(next.dependencies ?? {}), 'some-plugin': '^1.0.0' }
+        next.dsh ??= {}
+        next.dsh.profile ??= {}
+        next.dsh.profile.bundles ??= []
+        if (options?.enabled !== false && !next.dsh.profile.bundles.includes('some-plugin')) {
+          next.dsh.profile.bundles.push('some-plugin')
+        }
+      })
+      state.bundles.set('some-plugin', {
+        name: 'some-plugin',
+        availability: 'profile',
+        installed: true,
+        enabled: options?.enabled !== false,
+        version: '1.0.0',
+        source: 'some-plugin@^1.0.0',
+      })
+      return { changed: true, application: 'applied', version: '1.0.0' }
+    },
+    removeBehavior: (name, state) => {
+      editManifest(root, (next) => {
+        if (next.dependencies !== undefined) delete next.dependencies[name]
+        const bundles = next.dsh?.profile?.bundles
+        if (Array.isArray(bundles)) next.dsh.profile.bundles = bundles.filter(bundle => bundle !== name)
+      })
+      try {
+        writeFileSync(join(root, 'pnpm-lock.yaml'), `${readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8')}# removed by test manager\n`)
+      } catch {
+        // A profile without a lockfile is the normal case for most tests.
+      }
+      state.bundles.set(name, {
+        name,
+        availability: 'missing',
+        installed: true,
+        enabled: false,
+        version: '1.0.0',
+        source: 'some-plugin@^1.0.0',
+      })
+      return { changed: true, application: 'applied' }
+    },
+  })
 }
 
 // A profile declaring one installable plugin and one local link, on a machine
@@ -243,6 +330,9 @@ useProfile(mixedProfile, home)
   check('the registry dependency is installable, and its spec is reconstructed',
     inventory.missing[0]?.resolvable === true && inventory.missing[0]?.installSpec === 'some-plugin@^1.0.0',
     JSON.stringify(inventory.missing[0]))
+  check('a missing dependency carries the unselected state its installation will preserve',
+    inventory.missing[0]?.enabled === false && inventory.missing[1]?.enabled === false,
+    JSON.stringify(inventory.missing.map(entry => [entry.name, entry.enabled])))
   check('the counts separate missing from installable',
     inventory.counts.declared === 3 && inventory.counts.missing === 2
     && inventory.counts.installable === 1 && inventory.counts.unresolved === 1,
@@ -335,8 +425,9 @@ useProfile(mixedProfile, home)
     !second.results.some(result => result.name === 'some-plugin'), JSON.stringify(second.results.map(result => result.name)))
 }
 {
-  // The manager refusing because the package is already there. Its own profile,
-  // so the link: dependency mixedProfile declares does not enter the tally.
+  // A host whose manager cannot repair a declared-but-missing package: it
+  // answers already-installed and has no removeBundle. Reporting that as
+  // already-present would be a lie, because the fresh inventory still lacks it.
   const presentProfile = makeProfile(join(home, 'profiles', 'refused'), {
     dependencies: { 'some-plugin': '^1.0.0' },
     bundles: ['@deepseek-ai/dsh-base'],
@@ -352,9 +443,115 @@ useProfile(mixedProfile, home)
   })
   const ran = await plugins.installMissingPlugins(hostOf(manager))
   check('only the genuinely missing plugin is attempted', manager.installed.length === 1, JSON.stringify(manager.installed))
-  check('a manager refusal of an installed package reads as already-present',
-    ran.outcomeCounts['already-present'] === 1 && ran.outcomeCounts.failed === 0, JSON.stringify(ran.outcomeCounts))
+  check('an already-installed refusal for a still-missing package is not success',
+    ran.outcomeCounts['already-present'] === 0 && ran.outcomeCounts.failed === 1, JSON.stringify(ran.outcomeCounts))
+  check('and the failure explains how to recover without a removable declaration',
+    ran.results.find(result => result.name === 'some-plugin')?.message.includes('dsh plugin install'),
+    JSON.stringify(ran.results))
   check('and it does not ask for a restart', ran.restart === false)
+}
+{
+  // DSH 0.3.x with HMR refuses installBundle for every package already declared
+  // in package.json, even though the restored package has never been installed.
+  const repairedProfile = makeProfile(join(home, 'profiles', 'repair-returned'), {
+    dependencies: { 'some-plugin': '^1.0.0' },
+    bundles: ['@deepseek-ai/dsh-base', 'some-plugin'],
+  })
+  useProfile(repairedProfile, home)
+  const manager = declaredMissingManager(repairedProfile)
+  const beforeRepair = await plugins.pluginInventory(hostOf(manager))
+  check('a missing selected bundle carries the selected state its repair will preserve',
+    beforeRepair.missing.find(entry => entry.name === 'some-plugin')?.enabled === true,
+    JSON.stringify(beforeRepair.missing))
+  const ran = await plugins.installMissingPlugins(hostOf(manager))
+  check('an already-installed refusal for a declared-but-missing plugin is repaired',
+    ran.outcomeCounts.installed === 1 && ran.outcomeCounts.failed === 0 && ran.outcomeCounts['already-present'] === 0,
+    JSON.stringify(ran.outcomeCounts))
+  check('the repair removes the stale declaration and installs the same spec again',
+    JSON.stringify(manager.removed) === JSON.stringify(['some-plugin'])
+    && manager.installed.length === 2 && manager.installed[1] === 'some-plugin@^1.0.0',
+    JSON.stringify({ removed: manager.removed, installed: manager.installed }))
+  check('the repaired plugin keeps its selected bundle',
+    JSON.parse(readFileSync(join(repairedProfile, 'package.json'), 'utf8')).dsh.profile.bundles.includes('some-plugin'))
+  check('and the answer no longer lists it as missing',
+    !ran.missing.some(entry => entry.name === 'some-plugin'),
+    JSON.stringify(ran.missing.map(entry => entry.name)))
+}
+{
+  // The same refusal thrown instead of returned.
+  const repairedProfile = makeProfile(join(home, 'profiles', 'repair-thrown'), {
+    dependencies: { 'some-plugin': '^1.0.0' },
+    bundles: ['@deepseek-ai/dsh-base', 'some-plugin'],
+  })
+  useProfile(repairedProfile, home)
+  const manager = declaredMissingManager(repairedProfile, { throwAlready: true })
+  const ran = await plugins.installMissingPlugins(hostOf(manager))
+  check('a thrown already-installed refusal is repaired the same way',
+    ran.outcomeCounts.installed === 1 && manager.removed.length === 1,
+    JSON.stringify({ outcomes: ran.outcomeCounts, removed: manager.removed }))
+}
+{
+  // A dependency the profile never selected is installed without enabling its
+  // bundle: the repair must not add it to dsh.profile.bundles as a side effect.
+  const dependencyProfile = makeProfile(join(home, 'profiles', 'repair-disabled'), {
+    dependencies: { 'some-plugin': '^1.0.0' },
+    bundles: ['@deepseek-ai/dsh-base'],
+  })
+  useProfile(dependencyProfile, home)
+  const manager = declaredMissingManager(dependencyProfile, { enabled: false })
+  const ran = await plugins.installMissingPlugins(hostOf(manager))
+  check('a dependency-only missing plugin is installed without being enabled',
+    ran.outcomeCounts.installed === 1
+    && !JSON.parse(readFileSync(join(dependencyProfile, 'package.json'), 'utf8')).dsh.profile.bundles.includes('some-plugin'),
+    JSON.stringify(ran.outcomeCounts))
+}
+{
+  // Removal and installation are not atomic. A failed installation after the
+  // removal restores the manifest and lockfile bytes the user had before it.
+  const failedProfile = makeProfile(join(home, 'profiles', 'repair-failed'), {
+    dependencies: { 'some-plugin': '^1.0.0' },
+    bundles: ['@deepseek-ai/dsh-base', 'some-plugin'],
+  })
+  useProfile(failedProfile, home)
+  const manifestBefore = readFileSync(join(failedProfile, 'package.json'))
+  const lockPath = join(failedProfile, 'pnpm-lock.yaml')
+  writeFileSync(lockPath, "lockfileVersion: '9.0'\n# before repair\n")
+  const lockBefore = readFileSync(lockPath)
+  const manager = declaredMissingManager(failedProfile, { failInstall: true })
+  const ran = await plugins.installMissingPlugins(hostOf(manager))
+  check('a failed reinstall restores the manifest bytes',
+    readFileSync(join(failedProfile, 'package.json')).equals(manifestBefore))
+  check('a failed reinstall restores the lockfile bytes',
+    readFileSync(lockPath).equals(lockBefore))
+  check('the failed reinstall keeps the manager diagnostic',
+    ran.results.find(result => result.name === 'some-plugin')?.outcome === 'failed'
+    && ran.results.find(result => result.name === 'some-plugin')?.message === 'ERR_PNPM_FETCH_404',
+    JSON.stringify(ran.results))
+  check('and the plugin is still reported missing after the rollback',
+    ran.missing.some(entry => entry.name === 'some-plugin'),
+    JSON.stringify(ran.missing.map(entry => entry.name)))
+}
+{
+  // A concurrent installation can make the package present between the
+  // inventory and the refusal; that is the one case already-present is true.
+  const presentProfile = makeProfile(join(home, 'profiles', 'became-present'), {
+    dependencies: { 'some-plugin': '^1.0.0' },
+    bundles: ['@deepseek-ai/dsh-base'],
+  })
+  useProfile(presentProfile, home)
+  const manager = stubManager({
+    plugins: [{ moduleName: '@deepseek-ai/dsh-base' }],
+    bundles: [{ name: 'some-plugin', availability: 'missing', installed: true, enabled: false, source: 'some-plugin@^1.0.0' }],
+    installBehavior: (spec, state) => {
+      state.bundles.set('some-plugin', { name: 'some-plugin', availability: 'profile', installed: true, version: '1.0.0' })
+      return { changed: false, application: 'failed', error: { code: 'already-installed' } }
+    },
+    removeBehavior: () => ({ changed: true, application: 'applied' }),
+  })
+  const ran = await plugins.installMissingPlugins(hostOf(manager))
+  check('already-installed reads as already-present only when a fresh inventory confirms it',
+    ran.outcomeCounts['already-present'] === 1 && ran.outcomeCounts.failed === 0 && manager.removed.length === 0,
+    JSON.stringify({ outcomes: ran.outcomeCounts, removed: manager.removed }))
 }
 {
   // A failure carries the manager's own diagnostic.

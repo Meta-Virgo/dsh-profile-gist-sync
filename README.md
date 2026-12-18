@@ -68,7 +68,11 @@ Behind that dialog are three numbered steps, one button each:
    confirmation button before anything is written. 撤销上次同步 is offered
    afterwards. The same card lists missing plugins and offers one install
    button (which sends an explicit confirmation). Local bundle-only declarations
-   with no version/source are never installed by bare package name.
+   with no version/source are never installed by bare package name. A restored
+   package is already declared in `package.json`; when DSH's plugin manager
+   refuses to install such a declaration as `already-installed` while the files
+   are still missing, the card repairs it through the manager's remove-then-
+   install path and preserves its original selection.
 
 The collapsed **更多选项 / More options** section contains only low-frequency
 choices: the backup source Gist (automatic by default; paste a link only to
@@ -133,9 +137,15 @@ Short version, for anyone deciding whether to install this:
   preserved), every changed target is validated and snapshotted before the
   first byte is replaced, and a failed write rolls back what it applied. A
   partial rollback or undo keeps its journal so the operation can be retried.
-- Installing missing plugins is additive: it calls `installBundle` for each
-  missing spec and nothing else. It never removes, disables, or rewrites a bundle
-  selection, and running it twice is safe.
+- Installing missing plugins preserves the bundle selection the manifest had: a
+  plugin the profile selected is installed enabled, and a dependency-only
+  declaration is installed without being added to `dsh.profile.bundles`. DSH's
+  plugin manager with HMR refuses `installBundle` for every package already
+  recorded in `package.json` as `already-installed`, even when its files are
+  absent, so a refusal for a still-missing package is repaired by removing the
+  stale declaration (`removeBundle`) and installing the same spec again. The
+  manager's `package.json` and `pnpm-lock.yaml` are snapshotted before that
+  removal and restored if either step fails. Running the install twice is safe.
 
 ## What a backup carries
 
@@ -229,10 +239,17 @@ Merge-style and reversible:
 - Installed plugins are not part of a backup, so a restore leaves a manifest that
   names packages this machine may not have. ③ lists them after the sync and
   installs them one spec at a time; the same thing is available as
-   `GET /api/plugins` and `POST /api/plugins/install { confirm: true }`. When the
-   deployment publishes no `pluginManager` service, the page says it cannot
-   check rather than showing an empty list. A bundle-only declaration with no
-   version/source is reported as `missing-spec` and never installed by bare name.
+  `GET /api/plugins` and `POST /api/plugins/install { confirm: true }`. When the
+  deployment publishes no `pluginManager` service, the page says it cannot
+  check rather than showing an empty list. A bundle-only declaration with no
+  version/source is reported as `missing-spec` and never installed by bare name.
+  A manager with HMR may answer `already-installed` for a declaration whose
+  files are absent; the page re-reads the inventory and, if the package is still
+  missing, repairs it through `removeBundle` followed by `installBundle` with
+  the original selection. Removal and installation are two manager calls; if
+  either fails, the snapshotted `package.json` and `pnpm-lock.yaml` bytes are
+  restored before the failure is reported, rather than assuming the package is
+  installed.
 
 ## GitHub Gist
 
@@ -289,7 +306,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Nine check files (350 checks), each a separate process, all offline: profiles are temporary
+Nine check files (364 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com` plus the two Device Flow endpoints), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local
@@ -377,7 +394,7 @@ still has to be a valid `dsh-profile-backup`.
 { "available": true, "reason": null, "checkedAt": "…",
   "sources": { "plugins": true, "bundles": true },
   "installed": ["@deepseek-ai/dsh-base"],
-  "missing": [{ "name": "some-plugin", "spec": "^1.0.0", "kind": "dependency",
+  "missing": [{ "name": "some-plugin", "spec": "^1.0.0", "kind": "dependency", "enabled": false,
                 "installSpec": "some-plugin@^1.0.0", "resolvable": true,
                 "note": null, "version": null }],
   "counts": { "declared": 2, "installed": 1, "missing": 1, "installable": 1, "unresolved": 0 } }
@@ -400,13 +417,17 @@ and answers the same inventory plus what happened to each spec:
   "restart": true }
 ```
 
-`outcome` is `installed`, `already-present`, `failed`, or `skipped`; the last is a
-`link:`/`workspace:` spec this machine cannot install, whose `message` carries the
-`note` (`local-path`, `workspace-protocol`, `missing-spec`, `invalid-name`, or
-`invalid-spec`). A `failed` row carries the manager's
-own diagnostic. Both routes answer `200` when the service is absent — the degraded
-answer is a fact, not an error — and `/api/gist/upload` additionally returns
-`dropped` and `droppedEntries` describing the dependencies left out of the upload.
+`outcome` is `installed`, `already-present`, `failed`, or `skipped`. `already-present`
+is reported only when a fresh inventory confirms the package is present after an
+`already-installed` answer; a package still absent gets the remove-then-install
+repair instead. A dependency-only declaration is installed with `enabled: false`
+and is not added to the bundle selection. The last outcome is a `link:`/
+`workspace:` spec this machine cannot install, whose `message` carries the note
+(`local-path`, `workspace-protocol`, `missing-spec`, `invalid-name`, or
+`invalid-spec`). A `failed` row carries the manager's own diagnostic. Both routes
+answer `200` when the service is absent — the degraded answer is a fact, not an
+error — and `/api/gist/upload` additionally returns `dropped` and `droppedEntries`
+describing the dependencies left out of the upload.
 
 The prefix route explicitly requests `auth: 'required'`; every request must pass
 the host's own gate when the host publishes one, and its Host must be present and
