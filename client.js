@@ -601,6 +601,9 @@ window.__ModuleLoader__.load({
             updatedAt: payload.ref.updatedAt ?? null,
             url: payload.ref.htmlUrl ?? null,
           })
+          // Host-side Gist discovery may have just remembered an id on this
+          // fresh profile; refresh so the advanced field and status agree.
+          await refresh()
         } catch (error) {
           if (requestId !== cloudRequest.current) return
           if (error?.code === 'auth') {
@@ -614,7 +617,7 @@ window.__ModuleLoader__.load({
             text: errorText(error),
           })
         }
-      }, [errorText])
+      }, [errorText, refresh])
 
       /** Which declared plugins this machine does not have yet. */
       const checkPlugins = React.useCallback(async () => {
@@ -779,7 +782,7 @@ window.__ModuleLoader__.load({
         void (async () => {
           try {
             const payload = await refresh()
-            if (payload.cloud.gistId !== null) await checkCloud()
+            if (payload.cloud.gistId !== null || payload.github?.connected === true) await checkCloud()
             else if (payload.github?.connected !== true) {
               // Fresh install: no remembered Gist and no local authorization.
               // Probe env/gh once; when neither answers, open the Connect

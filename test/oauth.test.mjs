@@ -103,6 +103,11 @@ const settingsFile = join(profile, '.dsh-config-sync', 'settings.json')
     JSON.stringify({ login: stored?.login, scopes: stored?.scopes, tokenLength: stored?.accessToken?.length }))
   check('the connected account\'s existing profile backup Gist is discovered and remembered automatically',
     store.readSettings().gistId === GIST, String(store.readSettings().gistId))
+  store.writeSettings({ gistId: null, base: null })
+  const rediscovered = await post('/api/gist/read')
+  check('a profile that already had a stored OAuth token rediscovers its Gist on the next cloud check',
+    rediscovered.status === 200 && rediscovered.payload.ref?.id === GIST && store.readSettings().gistId === GIST,
+    `${rediscovered.status} ${JSON.stringify(rediscovered.payload).slice(0, 160)}`)
   const listCall = stub.calls.find(entry => entry.method === 'GET' && entry.path.startsWith('/gists?'))
   check('Gist discovery lists only the authenticated account with the stored OAuth token',
     listCall?.headers?.authorization === `Bearer ${TEST_TOKEN}` && listCall?.path.includes('per_page=100'),
