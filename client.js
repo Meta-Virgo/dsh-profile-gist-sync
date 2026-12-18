@@ -1,11 +1,12 @@
 /**
- * Browser half of dsh-profile-gist-sync: one page inside Settings → Plugins.
+ * Browser half of dsh-profile-gist-sync: one tab inside Plugins → 配置同步.
  *
  * The page is deliberately three plain things — status, upload, sync — because
- * that is all this plugin is for. Everything fiddly (which Gist, which token,
- * which file, what gets excluded, how to undo) is either handled by the Host
- * half or folded into the collapsed 高级 section, so the normal path is one
- * button press with no fields to fill in.
+ * that is all this plugin is for. GitHub Device Flow authorization, automatic
+ * Gist discovery and token storage are handled once by the Host; the ordinary
+ * path has no token or Gist fields to fill in. Only low-frequency choices
+ * (switching backup source, local-file restore, backup scope, contents) sit
+ * inside the collapsed 更多选项 / More options section.
  *
  * The page renders into the Plugins page's tab slot (`plugins.tab`), uses the
  * host's theme tokens for every visible colour, and talks to the Host half
@@ -83,12 +84,12 @@ window.__ModuleLoader__.load({
         undoAction: '撤销上次同步',
         undoAvailable: '可撤销：',
         undone: '✓ 已还原',
-        advanced: '高级设置',
-        gistIdLabel: '云端备份 ID（Gist）',
-        gistIdPlaceholder: '留空并保存 = 下次上传时新建一个',
+        advanced: '更多选项',
+        gistIdLabel: '备份来源（Gist）',
+        gistIdPlaceholder: '留空会自动查找；也可粘贴 Gist 链接',
         save: '保存',
         saved: '✓ 已保存',
-        gistIdHint: '这些设置不会进入备份，记在这里：',
+        gistIdHint: '通常不用填写：连接 GitHub 后会自动找到你账号里最新的本插件备份。只有想切换另一个备份时，才粘贴 Gist 链接并保存。',
         profileLocation: '本机 profile：',
         tokenLabel: 'GitHub 令牌（备用）',
         tokenPlaceholder: '通常不用填；直接点「连接 GitHub」授权即可',
@@ -112,6 +113,7 @@ window.__ModuleLoader__.load({
         githubLater: '稍后再说',
         githubCancel: '取消',
         githubSuccess: '✓ GitHub 已连接',
+        githubAccountLabel: 'GitHub 账号',
         githubConnected: '✓ 已连接 GitHub',
         githubDisconnect: '断开连接',
         githubDisconnected: '已断开 GitHub 连接。',
@@ -129,8 +131,8 @@ window.__ModuleLoader__.load({
         riskyHint: '这些文件恢复后会影响插件运行。确认来源可信后再继续。',
         cancel: '取消',
         imported: '✓ 已恢复',
-        showFiles: '显示文件清单',
-        hideFiles: '收起文件清单',
+        showFiles: '查看备份内容',
+        hideFiles: '收起备份内容',
         excludedLabel: '已排除',
         filesEmpty: '没有可备份的配置文件。',
         excludedEmpty: '没有排除任何文件。',
@@ -274,12 +276,12 @@ window.__ModuleLoader__.load({
         undoAction: 'Undo last sync',
         undoAvailable: 'Can be undone: ',
         undone: '✓ Reverted',
-        advanced: 'Advanced',
-        gistIdLabel: 'Cloud copy id (Gist)',
-        gistIdPlaceholder: 'Leave empty and save to create a new one on the next upload',
+        advanced: 'More options',
+        gistIdLabel: 'Backup source (Gist)',
+        gistIdPlaceholder: 'Leave empty to discover automatically, or paste a Gist link',
         save: 'Save',
         saved: '✓ Saved',
-        gistIdHint: 'These settings never enter a backup; they live at: ',
+        gistIdHint: 'Usually nothing to do here: after you connect GitHub, the newest backup for this plugin in your account is found automatically. Only paste a Gist link here to switch to a different backup.',
         profileLocation: 'This machine\u2019s profile: ',
         tokenLabel: 'GitHub token (fallback)',
         tokenPlaceholder: 'Usually unnecessary; use “Connect GitHub” instead',
@@ -303,6 +305,7 @@ window.__ModuleLoader__.load({
         githubLater: 'Not now',
         githubCancel: 'Cancel',
         githubSuccess: '✓ GitHub connected',
+        githubAccountLabel: 'GitHub account',
         githubConnected: '✓ Connected to GitHub',
         githubDisconnect: 'Disconnect',
         githubDisconnected: 'GitHub disconnected.',
@@ -320,8 +323,8 @@ window.__ModuleLoader__.load({
         riskyHint: 'These files affect how plugins run after restore. Continue only if you trust their source.',
         cancel: 'Cancel',
         imported: '✓ Restored',
-        showFiles: 'Show file list',
-        hideFiles: 'Hide file list',
+        showFiles: 'View backup contents',
+        hideFiles: 'Hide backup contents',
         excludedLabel: 'Excluded',
         filesEmpty: 'No configuration files to back up.',
         excludedEmpty: 'Nothing was excluded.',
@@ -522,9 +525,6 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = React.useState(null)
       const [pending, setPending] = React.useState(null)
       const [gistId, setGistId] = React.useState('')
-      const [token, setToken] = React.useState('')
-      const tokenRef = React.useRef('')
-      tokenRef.current = token
       const [includeMachine, setIncludeMachine] = React.useState(false)
       const [statusError, setStatusError] = React.useState(null)
       const [showFiles, setShowFiles] = React.useState(false)
@@ -587,11 +587,7 @@ window.__ModuleLoader__.load({
         cloudRequest.current = requestId
         setCloud({ state: 'checking' })
         try {
-          const typed = tokenRef.current.trim()
-          const payload = await api('/gist/read', {
-            method: 'POST',
-            body: typed === '' ? {} : { token: typed },
-          })
+          const payload = await api('/gist/read', { method: 'POST', body: {} })
           if (requestId !== cloudRequest.current) return
           const comparison = payload.comparison ?? null
           setCloud({
@@ -670,8 +666,6 @@ window.__ModuleLoader__.load({
           setAuthRequired(false)
           setDeviceAuth(null)
           setCopied(false)
-          tokenRef.current = ''
-          setToken('')
           setNotice({
             kind: 'ok',
             text: `${t('githubSuccess')}${typeof result.login === 'string' && result.login !== '' ? ` · ${result.login}` : ''}`,
@@ -715,10 +709,6 @@ window.__ModuleLoader__.load({
         if (busy === 'github-start') return
         const generation = authGeneration.current + 1
         authGeneration.current = generation
-        // A previously typed (wrong) manual token must not override the new
-        // stored authorization after this flow completes.
-        tokenRef.current = ''
-        setToken('')
         setCopied(false)
         setBusy('github-start')
         let popup = null
@@ -808,7 +798,6 @@ window.__ModuleLoader__.load({
 
       const upload = (force = false) => run('upload', async () => {
         const body = { includeMachine }
-        if (tokenRef.current.trim() !== '') body.token = tokenRef.current.trim()
         if (force) body.confirm = true
         let payload
         try {
@@ -839,7 +828,6 @@ window.__ModuleLoader__.load({
 
       const sync = (flags = {}) => run('sync', async () => {
         const body = {}
-        if (tokenRef.current.trim() !== '') body.token = tokenRef.current.trim()
         if (flags.confirm === true) body.confirm = true
         if (flags.trustExecutable === true) body.trustExecutable = true
         let payload
@@ -916,18 +904,6 @@ window.__ModuleLoader__.load({
         await refresh()
         if (payload.cloud.gistId === null) setCloud({ state: 'none' })
         else await checkCloud()
-      })
-
-      const checkToken = () => run('token', async () => {
-        const payload = await api('/gist/token', {
-          method: 'POST',
-          body: token.trim() === '' ? {} : { token: token.trim() },
-        })
-        const login = typeof payload.login === 'string' ? ` · ${payload.login}` : ''
-        const scopes = Array.isArray(payload.scopes)
-          ? (payload.scopes.includes('gist') ? ' · gist ✓' : ` · ${t('tokenScopesMissing')}${payload.scopes.join(', ') || '—'}`)
-          : ''
-        setNotice({ kind: 'ok', text: `${t('tokenOk')}${t(`source.${payload.source}`)}${login}${scopes}` })
       })
 
       const disconnectGitHub = () => run('disconnect', async () => {
@@ -1035,6 +1011,12 @@ window.__ModuleLoader__.load({
         verdict.hint === null ? null : h('div', { className: 'dcsx-hint' }, verdict.hint),
         h('div', { className: 'dcsx-facts' },
           row(t('profileLabel'), status.profile),
+          status.github?.connected === true
+            ? row(t('githubAccountLabel'), h('span', null,
+                `${typeof status.github.login === 'string' && status.github.login !== '' ? status.github.login : t('githubConnected')} `,
+                h('button', { className: 'dcsx-btn dcsx-btn-link', type: 'button', onClick: disconnectGitHub, disabled }, t('githubDisconnect')),
+              ))
+            : null,
           row(t('filesLabel'), `${status.counts.files} · ${formatBytes(status.counts.bytes)}`),
           staleHost ? null : row(t('lastUpload'), stamp(settings.lastUpload)),
           staleHost ? null : row(t('lastSync'), stamp(settings.lastSync)),
@@ -1271,40 +1253,7 @@ window.__ModuleLoader__.load({
             }),
             h('button', { className: 'dcsx-btn', onClick: saveSettings, disabled }, t('save')),
           ),
-          h('div', { className: 'dcsx-hint' }, settings === null ? t('needRestart') : `${t('gistIdHint')}${settings.settingsFile ?? ''}`),
-          h('div', { className: 'dcsx-hint' }, `${t('profileLocation')}${status.profile}（${status.root ?? ''}）`),
-          status.github?.connected === true
-            ? h('div', { className: 'dcsx-hint' },
-                `${t('githubConnected')}${typeof status.github.login === 'string' && status.github.login !== '' ? ` · ${status.github.login}` : ''} `,
-                h('button', { className: 'dcsx-btn dcsx-btn-link', type: 'button', onClick: disconnectGitHub, disabled }, t('githubDisconnect')),
-              )
-            : null,
-          h('div', { className: 'dcsx-field' },
-            h('span', { className: 'dcsx-key' }, t('tokenLabel')),
-            h('input', {
-              className: 'dcsx-input',
-              type: 'password',
-              value: token,
-              placeholder: t('tokenPlaceholder'),
-              onChange: (event) => setToken(event.target.value),
-            }),
-            h('button', { className: 'dcsx-btn', onClick: checkToken, disabled }, t('tokenCheck')),
-          ),
-          h('div', { className: 'dcsx-hint' }, t('tokenHint')),
-          // The checklist a reader needs precisely when the page has just told
-          // them something is wrong — a new machine with no token yet. It sits
-          // in the collapsed section rather than lengthening the three cards,
-          // which are the part that has to stay one button each.
-          h('div', { className: 'dcsx-sub' },
-            h('div', { className: 'dcsx-subtitle' }, t('newMachineTitle')),
-            h('ol', { className: 'dcsx-steps' },
-              h('li', null, t('newMachineStep1')),
-              h('li', null, t('newMachineStep2')),
-              h('li', null, t('newMachineStep3')),
-              h('li', null, t('newMachineStep4')),
-            ),
-            h('div', { className: 'dcsx-hint' }, t('newMachineHint')),
-          ),
+          h('div', { className: 'dcsx-hint' }, t('gistIdHint')),
           h('label', { className: 'dcsx-check' },
             h('input', {
               type: 'checkbox',
@@ -1322,7 +1271,6 @@ window.__ModuleLoader__.load({
             disabled: false,
           }, showFiles ? t('hideFiles') : t('showFiles')),
           showFiles ? fileLists(status, t) : null,
-          h('div', { className: 'dcsx-hint' }, t('limits')),
         ),
       )
 

@@ -41,8 +41,9 @@ Behind that dialog are three numbered steps, one button each:
 1. **状态** — one line saying whether this machine is in sync, has unpushed
    changes (`local-ahead`), can pull cloud changes (`remote-ahead`), has changes
    on both sides (`diverged` with optional conflicts), or has no shared baseline
-   yet (`unbased`). It also shows the profile, file count, and last upload/sync.
-   It checks the cloud by itself on open; 重新检查 does it again.
+   yet (`unbased`). It also shows the connected GitHub account (with a
+   Disconnect action), profile, file count, and last upload/sync. It checks the
+   cloud by itself on open; 重新检查 does it again.
 2. **上传** — 上传到云端 backs this machine up to the cloud. The Gist this
    profile already uses is updated, and the first upload creates one and
    remembers it. An identical cloud copy is not rewritten. If the cloud changed
@@ -56,25 +57,27 @@ Behind that dialog are three numbered steps, one button each:
    button (which sends an explicit confirmation). Local bundle-only declarations
    with no version/source are never installed by bare package name.
 
-Everything fiddly (the Gist id, manual-token fallback, the machine-state
-checkbox, restoring from a backup file, the file list, the new-machine
-checklist) sits in a collapsed **高级设置** section. The Gist id, stored GitHub
-authorization, and last upload/sync are remembered in
+The collapsed **更多选项 / More options** section contains only low-frequency
+choices: the backup source Gist (automatic by default; paste a link only to
+switch backups), whether to include local usage counters, restoring from a
+local backup file, and viewing included/excluded files. Developer diagnostics
+and manual-token instructions are no longer shown there. The Gist id, stored
+GitHub authorization, and last upload/sync are remembered in
 `<profile>/.dsh-config-sync/settings.json`; that file is never part of a backup.
 
 ## Using this on a second machine
 
 1. Install the plugin there, then restart DSH.
-2. Give it a token **for the same GitHub account that owns the Gist**. A secret
-   Gist is readable through the API only by its owner, so another account does not
-   get "forbidden" — it gets "not found".
-3. Open the page and press 从云端同步.
+2. Open **插件 → 配置同步** and press **连接 GitHub**; approve once with the
+   GitHub account that owns the Gist (a secret Gist is readable through the API
+   only by its owner).
+3. The plugin finds the newest backup Gist for that account automatically.
+   Press 从云端同步 and confirm once if asked.
 4. What is still missing then appears in ③; press 安装缺的插件 once, then restart
    DSH.
 
-Steps 2 and 4 are the two that fail on a new machine, so the page carries them:
-the checklist sits in 高级设置, and the token error spells out all three ways to
-supply one.
+Step 2 is the **Connect GitHub** dialog; step 4 is the missing-plugins card.
+Neither requires a manual token checklist.
 
 ## What leaves this machine
 
@@ -104,11 +107,11 @@ Short version, for anyone deciding whether to install this:
 - The normal path uses GitHub's OAuth Device Flow through the plugin's public
   OAuth App client id (`Ov23ctzytZwBSgsgxPD4`); no client secret is embedded.
   The issued user token is stored only in the hidden profile settings file,
-  never in a backup. A token pasted into 高级设置 is used for one request only.
-  Advanced deployments can still use the host environment or a signed-in `gh`
-  CLI. Invalid credentials are reported as auth errors, and the settings page
-  opens the Connect GitHub dialog instead of dumping PAT instructions. The
-  agent tool does not accept a token argument at all.
+  never in a backup. The settings page has no manual token field; API callers
+  may still supply one per request only. Advanced deployments can use the host
+  environment or a signed-in `gh` CLI. Invalid credentials open the Connect
+  GitHub dialog instead of dumping PAT instructions. The agent tool does not
+  accept a token argument at all.
 - The Gist id lives in `<profile>/.dsh-config-sync/settings.json` — inside a
   hidden directory, which backups never carry, so syncing a machine never leaks
   the id of the machine it came from.
@@ -221,9 +224,10 @@ Merge-style and reversible:
 ## GitHub Gist
 
 Upload updates the Gist this profile remembers, or creates an unlisted one and
-remembers it the first time; leave the id empty in 高级设置 and save to start a
-different Gist, or paste an id/link to adopt one. Changing the Gist clears the
-old baseline and timestamps. Download checks `truncated`, reads
+remembers it the first time. Leave the source empty to discover the newest
+backup automatically, or paste a Gist id/link in 更多选项 and save to switch to
+a different backup. Changing the Gist clears the old baseline and timestamps.
+Download checks `truncated`, reads
 `dsh-profile-backup.json`, and validates the document (including path and
 credential checks) before anything is written.
 
@@ -241,9 +245,9 @@ URL, shows the short one-time code, and polls the Host until the account owner
 approves or denies. The Host keeps the device code and access token off the
 browser channel; only the connected login name is shown. A successful
 authorization is stored in the profile's hidden `settings.json` (mode `0600`)
-and reused automatically, so later opens and restarts need no login. The
-advanced manual-token field, `DSH_GITHUB_TOKEN` / `GITHUB_TOKEN`, and a
-signed-in `gh` CLI remain fallbacks. A secret Gist is unlisted, **not private**:
+and reused automatically, so later opens and restarts need no login. The UI no
+longer exposes a manual token field; `DSH_GITHUB_TOKEN` / `GITHUB_TOKEN` and a
+signed-in `gh` CLI remain host-side fallbacks for automation. A secret Gist is unlisted, **not private**:
 anyone with the link can read it, and through the API only its owner can read
 it at all.
 The page ignores late responses from an older cloud check by request
@@ -302,8 +306,8 @@ in order, and every source is checked against the filesystem before it is used:
 
 If none of them answers, the page says so instead of backing up the wrong
 directory. `/api/status` carries the source that answered as `profileSource`
-(and the `config_backup` tool prints it in its `status` summary); the page shows
-the profile it settled on at the bottom of 高级设置.
+(and the `config_backup` tool prints it in its `status` summary); the page
+shows the profile name on the status card.
 
 ## If the plugin does not load
 
