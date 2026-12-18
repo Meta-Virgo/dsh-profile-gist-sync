@@ -7,9 +7,9 @@
  * half or folded into the collapsed 高级 section, so the normal path is one
  * button press with no fields to fill in.
  *
- * The page renders into the slot the Plugins section declares
- * (`settings.plugins.tab`), uses the host's theme tokens for every visible
- * colour, and talks to the Host half only through that half's HTTP routes.
+ * The page renders into the Plugins page's tab slot (`plugins.tab`), uses the
+ * host's theme tokens for every visible colour, and talks to the Host half
+ * only through that half's HTTP routes.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-profile-gist-sync',
@@ -1143,8 +1143,8 @@ window.__ModuleLoader__.load({
           }
         }
         const t = ctx.locale.bind(NS)
-        ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
-          name: 'settings.plugins.tab',
+        ctx.slots.inject('plugins.tab', () => ctx.slots.register({
+          name: 'plugins.tab',
           id: NS,
           order: TAB_ORDER,
           label: () => t('tab'),

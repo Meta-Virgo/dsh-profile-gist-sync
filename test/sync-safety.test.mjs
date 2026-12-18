@@ -96,6 +96,10 @@ const auth = { token: TEST_TOKEN }
     /const body = \{\}[\s\S]{0,100}body\.token = token\.trim\(\)/.test(clientSource), 'sync body')
   check('the page asks the host to confirm plugin installation',
     /api\('\/plugins\/install', \{ method: 'POST', body: \{ confirm: true \} \}\)/.test(clientSource))
+  check('the page registers its tab in the current Plugins slot, not the retired settings slot',
+    /ctx\.slots\.inject\('plugins\.tab'/.test(clientSource)
+    && /name: 'plugins\.tab'/.test(clientSource)
+    && !clientSource.includes('settings.plugins.tab'))
   check('the page ignores stale cloud-check responses with a request generation',
     /cloudRequest\.current \+ 1/.test(clientSource) && /requestId !== cloudRequest\.current/.test(clientSource)
     && /const cloudRequest = React\.useRef\(0\)/.test(clientSource))

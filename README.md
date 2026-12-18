@@ -6,10 +6,10 @@ baseline, and the cloud agree. Overwrites of concurrent changes, executable
 configuration, and plugin installs all require explicit confirmation.
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`)
-plugin: a page in **Settings → Plugins → 配置同步 / Config sync**, and a
+plugin: a tab in **插件 / Plugins → 配置同步 / Config sync**, and a
 `config_backup` tool for the agent.
 
-页面位置：**设置 → 插件 → 配置同步**。Agent 侧工具：`config_backup`。
+页面位置：**左侧「插件」→ 顶部「配置同步」**。Agent 侧工具：`config_backup`。
 
 ## Install
 
@@ -249,7 +249,7 @@ omission without reading the document.
 node test/run.mjs
 ```
 
-Seven check files (305 checks), each a separate process, all offline: profiles are temporary
+Seven check files (306 checks), each a separate process, all offline: profiles are temporary
 directories, the GitHub HTTP layer is stubbed (and refuses every host but
 `api.github.com`), and the only server any check talks to is its own loopback
 port. They cover the document format and its exclusions, the machine-local
@@ -284,7 +284,7 @@ the profile it settled on at the bottom of 高级设置.
 
 ## If the plugin does not load
 
-设置 → 插件 → 插件列表 shows one row per loaded entry, with its `fiberPhase` and,
+左侧「插件」→「已安装」shows one row per loaded entry, with its `fiberPhase` and,
 when it fails, a one-line diagnostic. When this plugin fails, none of its routes
 exist: the page then answers `操作失败。HTTP 404` and names the missing host half
 itself.
